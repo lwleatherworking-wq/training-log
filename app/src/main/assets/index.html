@@ -89,7 +89,7 @@ textarea{min-height:80px;resize:vertical}
 .barfig svg{display:block;width:100%;height:auto;max-height:150px}
 .barfig p{margin:4px 0 0;font-size:14px;text-align:center}
 .exb{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
-.exh{display:flex;align-items:center;gap:4px;padding:8px 6px 4px 14px}
+.exh{display:flex;align-items:center;gap:6px;padding:8px 6px 4px 10px}
 .exh .nm{flex:1;text-align:left;border:0;background:none;cursor:pointer;padding:6px 0;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:22px;color:var(--blue2)}
 .exh .nm small{display:block;font-family:Barlow,sans-serif;font-weight:500;font-size:13px;color:var(--mut)}
 .set,.seth{display:grid;gap:6px;align-items:center;padding:4px 10px}
@@ -157,11 +157,22 @@ details.h .body{padding:0 16px 14px}
 #rest .prog{position:absolute;left:0;bottom:0;height:4px;background:var(--yel);border-radius:0 0 0 16px}
 #toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--grn);color:#fff;padding:10px 18px;border-radius:12px;font-weight:600;z-index:30;max-width:calc(100% - 24px);box-shadow:0 6px 20px rgb(0 0 0/.2)}
 #toast[hidden]{display:none}
+:root{--prop:light-dark(#c4c9d2,#3c424c)}
+.fth{width:58px;height:48px;flex:none;border-radius:8px;background:var(--soft);display:block}
+.fth.ph{display:grid;place-items:center;font:700 20px 'Barlow Condensed',sans-serif;color:#fff;background:var(--c)}
+.exh .fth{width:50px;height:42px}
+.exfig{background:var(--soft);border-radius:14px;margin:6px 0 10px;padding:6px}.exfig svg{display:block;width:100%;height:auto;max-height:260px}
+.exmeta{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 6px}.exmeta b{font-weight:600}
+.fg-l{stroke:var(--ink);stroke-width:4.6;stroke-linecap:round;fill:none}.fg-t{stroke-width:7}.fg-far{opacity:.3}.fg-head{fill:var(--ink)}
+.fg-ground{stroke:var(--prop);stroke-width:2}.fg-pad{stroke:var(--prop);stroke-width:6;stroke-linecap:round}.fg-post{stroke:var(--prop);stroke-width:3;stroke-linecap:round;fill:none}.fg-box{fill:var(--prop)}
+.fg-bar{stroke:#8a919c;stroke-width:3;stroke-linecap:round}.fg-plate{fill:#e0262b;stroke:#9b1a1d;stroke-width:1}.fg-hub{fill:#eee}.fg-db,.fg-grip{fill:#6b7280}.fg-kb{fill:#4b5563}.fg-kbh{stroke:#4b5563;stroke-width:2;fill:none}
+.fg-roller{fill:#f5c518;stroke:#9a7a00}.fg-cable{stroke:var(--mut);stroke-width:1.2;fill:none}.fg-sled{stroke:#8a919c;stroke-width:5;stroke-linecap:round}.fg-wheel{fill:none;stroke:#6b7280;stroke-width:3}
 .upd{background:var(--yel);color:#14161a;border-radius:12px;padding:10px 12px 10px 16px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:18px}.upd b{flex:1;min-width:160px}.upd .btn{min-height:40px}
 </style>
 <div id="rest" hidden role="timer" aria-label="Rest timer"><div class="prog" id="rprog"></div><span class="small">Rest</span><span class="num" id="rnum">1:30</span><button data-a="rest-15">−15</button><button data-a="rest+15">+15</button><button data-a="restskip">Skip</button></div>
 <div id="ov" class="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" hidden role="status"></div>
+<script src="figures.js"></script>
 
 <script>
 {
@@ -187,6 +198,7 @@ kb_swing|Kettlebell swing|Full body|wr;clean|Power clean|Full body|wr;thruster|T
 let EX={};
 const rebuildEx=()=>{EX={};for(const e of LIB)EX[e.id]=e;for(const e of S.meta.custom)EX[e.id]={...e,custom:true}};
 const ex=id=>EX[id]||{id,name:'Deleted exercise',muscle:'Other',kind:'wr'};
+const thumb=id=>window.FIG&&FIG.has(id)?FIG.svg(id,'fth'):`<span class="fth ph" style="--c:${MCOL[ex(id).muscle]||'#6b7280'}" aria-hidden="true">${esc(ex(id).name.charAt(0).toUpperCase())}</span>`;
 
 /* ---------- state + storage (all on this device) ---------- */
 const DEF={units:'kg',bar:20,rest:90,custom:[],routines:[]};
@@ -257,7 +269,7 @@ function exBlock(it,i){
     if(k==='r')return f('r',s.r,p.r,'numeric');
     if(k==='t')return f('s',s.s,p.s,'numeric');
     return f('d',s.d,p.d,'decimal')+f('m',s.m,p.m,'decimal')};
-  return `<div class="exb"><div class="exh"><button class="nm" data-a="exinfo" data-id="${esc(it.ex)}">${esc(e.name)}<small>${esc(e.muscle)}${prev.length?' · last: '+esc(prev.map(s=>fmtSet(k,s)).slice(0,3).join(', ')):''}</small></button>
+  return `<div class="exb"><div class="exh">${thumb(it.ex)}<button class="nm" data-a="exinfo" data-id="${esc(it.ex)}">${esc(e.name)}<small>${esc(e.muscle)}${prev.length?' · last: '+esc(prev.map(s=>fmtSet(k,s)).slice(0,3).join(', ')):''}</small></button>
   <button class="ib" data-a="up" data-i="${i}" aria-label="Move up">↑</button><button class="ib" data-a="down" data-i="${i}" aria-label="Move down">↓</button><button class="ib" data-a="rmex" data-i="${i}" aria-label="Remove exercise">✕</button></div>
   <div class="seth k-${k}"><span>Set</span><span>Previous</span>${hdr.map(h=>`<span style="text-align:center">${h}</span>`).join('')}<span></span><span></span></div>
   ${it.sets.map((s,j)=>`<div class="set k-${k}${s.done?' done':''}" data-i="${i}" data-j="${j}"><span class="n">${j+1}</span><span class="pv">${pv(j)&&prev[j]?esc(fmtSet(k,prev[j])):'—'}</span>${inp(s,j)}<button class="tick" data-a="tick" aria-label="Mark set ${j+1} done">✓</button><button class="x" data-a="delset" aria-label="Remove set">✕</button></div>`).join('')}
@@ -337,7 +349,7 @@ function vExercises(){
 function filterEx(){
   const el=$('#elist');if(!el)return;const q=($('#eq')?.value||'').toLowerCase(),ag=exAgg();
   const list=Object.values(EX).filter(e=>(exFilter==='All'||e.muscle===exFilter)&&(!q||e.name.toLowerCase().includes(q))).sort((a,b)=>(ag[b.id]?.n||0)-(ag[a.id]?.n||0)||a.name.localeCompare(b.name));
-  el.innerHTML=list.map(e=>{const a=ag[e.id];return `<button class="lrow" data-a="exinfo" data-id="${esc(e.id)}"><span class="dot" style="background:${MCOL[e.muscle]||'#888'}"></span><span class="t">${esc(e.name)}<small>${esc(e.muscle)} · ${KINDS[e.kind]}${a?` · done ${a.n}×`:''}${e.custom?' · custom':''}</small></span><span class="v">${a&&a.best?esc(fmtScore(e.kind,a.best)):''}</span></button>`}).join('')||'<div class="empty">No exercises match.</div>';
+  el.innerHTML=list.map(e=>{const a=ag[e.id];return `<button class="lrow" data-a="exinfo" data-id="${esc(e.id)}">${thumb(e.id)}<span class="t">${esc(e.name)}<small>${esc(e.muscle)} · ${KINDS[e.kind]}${a?` · done ${a.n}×`:''}${e.custom?' · custom':''}</small></span><span class="v">${a&&a.best?esc(fmtScore(e.kind,a.best)):''}</span></button>`}).join('')||'<div class="empty">No exercises match.</div>';
 }
 function exInfo(id){
   const e=ex(id),k=e.kind,hist=[];
@@ -346,6 +358,7 @@ function exInfo(id){
   const heavy=k==='wr'?Math.max(0,...all.map(s=>s.w||0)):0,bestVol=k==='wr'?Math.max(0,...all.map(s=>(s.w||0)*(s.r||0))):0;
   sheet(`<div class="shead"><h2>${esc(e.name)}</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div>
   <p class="muted" style="margin-top:-6px">${esc(e.muscle)} · ${KINDS[k]}</p>
+  ${window.FIG&&FIG.has(id)?`<div class="exfig"><svg id="exanim" viewBox="0 0 120 100" role="img" aria-label="${esc(e.name)} demonstration"></svg></div><div class="exmeta"><span><b>Equipment:</b> ${esc(FIG.info(id)[0])}</span></div><p style="margin:0 0 14px">${esc(FIG.info(id)[1])}</p>`:''}
   ${hist.length?`<div class="tiles"><div class="tile"><small>${scoreLabel[k]}</small><span class="num">${esc(fmtScore(k,Math.max(...hist.map(h=>h.best))))}</span></div>
   ${k==='wr'?`<div class="tile"><small>Heaviest set</small><span class="num">${fmtW(heavy)} ${U()}</span></div><div class="tile"><small>Best set volume</small><span class="num">${big(toU(bestVol))}</span></div>`:''}
   <div class="tile"><small>Sessions · sets</small><span class="num">${hist.length} · ${all.length}</span></div></div>
@@ -353,6 +366,7 @@ function exInfo(id){
   <h3 style="margin:18px 0 6px">Recent sessions</h3>${hist.slice(0,12).map(h=>`<div class="exline"><b>${dfmt(h.w.start)}</b><span>${esc(h.sets.map(s=>fmtSet(k,s)).join(' · '))}</span></div>`).join('')}`
   :'<div class="empty">You haven\'t logged this exercise yet.</div>'}
   ${e.custom?`<div class="row" style="margin-top:16px"><button class="btn sm ghost" data-a="delex" data-id="${esc(id)}">Delete this custom exercise</button></div>`:''}`);
+  if(window.FIG)FIG.animate($('#exanim'),id);
   const svg=$('#exchart');if(svg){svg._pts=asc.map(h=>({x:h.w.start,y:h.best}));svg._k=k;chartRO.observe(svg);drawLine(svg)}
 }
 const chartRO=new ResizeObserver(ents=>ents.forEach(en=>drawLine(en.target)));
@@ -443,7 +457,7 @@ function picker(mode){
   filterPick();setTimeout(()=>$('#pq')?.focus(),50);
 }
 function filterPick(){const el=$('#plist');if(!el)return;const q=($('#pq')?.value||'').toLowerCase(),ag=exAgg();
-  el.innerHTML=Object.values(EX).filter(e=>(pickM==='All'||e.muscle===pickM)&&(!q||e.name.toLowerCase().includes(q))).sort((a,b)=>(ag[b.id]?.n||0)-(ag[a.id]?.n||0)||a.name.localeCompare(b.name)).map(e=>`<button class="lrow" data-a="pickex" data-id="${esc(e.id)}"><span class="dot" style="background:${MCOL[e.muscle]||'#888'}"></span><span class="t">${esc(e.name)}<small>${esc(e.muscle)}${ag[e.id]?` · done ${ag[e.id].n}×`:''}</small></span><span class="v">+</span></button>`).join('')||'<p class="muted">No match. Create it as a custom exercise below.</p>'}
+  el.innerHTML=Object.values(EX).filter(e=>(pickM==='All'||e.muscle===pickM)&&(!q||e.name.toLowerCase().includes(q))).sort((a,b)=>(ag[b.id]?.n||0)-(ag[a.id]?.n||0)||a.name.localeCompare(b.name)).map(e=>`<button class="lrow" data-a="pickex" data-id="${esc(e.id)}">${thumb(e.id)}<span class="t">${esc(e.name)}<small>${esc(e.muscle)}${ag[e.id]?` · done ${ag[e.id].n}×`:''}</small></span><span class="v">+</span></button>`).join('')||'<p class="muted">No match. Create it as a custom exercise below.</p>'}
 let newExReturn=null;
 function newExForm(ret){newExReturn=ret;sheet(`<div class="shead"><h2>New exercise</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div>
   <div class="stack"><label class="lbl">Name<input type="text" id="nxn" value="${esc($('#pq')?.value||'')}" placeholder="e.g. Landmine press"></label>

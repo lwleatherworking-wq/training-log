@@ -1,0 +1,295 @@
+/* Exercise figures: a side-view figure for each built-in exercise, drawn from two key poses
+   (start A, finish B) with simple inverse kinematics for arms and legs, plus the equipment. */
+(function () {
+  const G = 97, T = 26, NK = 8.5, HR = 6, UA = 13, FA = 13, TH = 18, SH = 18, FT = 7;
+  const RAD = Math.PI / 180, dir = a => [Math.cos(a * RAD), Math.sin(a * RAD)];
+  const add = (p, q, k = 1) => [p[0] + q[0] * k, p[1] + q[1] * k];
+
+  function ik(root, tgt, l1, l2, pref) {
+    const dx = tgt[0] - root[0], dy = tgt[1] - root[1];
+    let d = Math.hypot(dx, dy) || 0.001;
+    const base = Math.atan2(dy, dx);
+    if (d >= l1 + l2 - 0.01) {
+      const j = [root[0] + Math.cos(base) * l1, root[1] + Math.sin(base) * l1];
+      return [j, [root[0] + Math.cos(base) * (l1 + l2), root[1] + Math.sin(base) * (l1 + l2)]];
+    }
+    d = Math.max(d, Math.abs(l1 - l2) + 0.01);
+    const a = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))));
+    const c = [base + a, base - a].map(b => [root[0] + Math.cos(b) * l1, root[1] + Math.sin(b) * l1]);
+    const mx = (root[0] + tgt[0]) / 2, my = (root[1] + tgt[1]) / 2;
+    const sc = j => (j[0] - mx) * pref[0] + (j[1] - my) * pref[1];
+    const j = sc(c[0]) >= sc(c[1]) ? c[0] : c[1];
+    const ed = Math.atan2(tgt[1] - j[1], tgt[0] - j[0]);
+    return [j, [j[0] + Math.cos(ed) * l2, j[1] + Math.sin(ed) * l2]];
+  }
+
+  /* ---- base postures ---- */
+  const B = {
+    S: { hip: [60, 61], t: -90, hand: [61, 60], ank: [60, 97] },                       // standing
+    SEAT: { hip: [56, 79], t: -90, hand: [62, 80], ank: [74, 97] },                    // seated on a bench
+    LY: { hip: [72, 68], t: 180, ank: [84, 97] },                                      // lying on a bench
+    IN: { hip: [72, 69], t: -150, ank: [86, 97] },                                     // incline bench
+    BO: { hip: [48, 64], t: -20, ank: [60, 97] },                                      // bent over
+    HANG: { hip: [60, 60], t: -90, hand: [60, 8], ank: [52, 92] },                     // hanging from bar
+  };
+
+  /* ---- exercises: base, A (start), B (finish), hold, props, eb (elbow pref), kb (knee pref) ---- */
+  const D = {
+    bench: { b: 'LY', A: { hand: [44, 40] }, B: { hand: [48, 63] }, hold: 'bb', props: ['pad'], eb: [1, 1], kb: [1, -1] },
+    incline_bench: { b: 'IN', A: { hand: [47, 31] }, B: { hand: [52, 55] }, hold: 'bb', props: ['pad', 'seat'], eb: [1, 1], kb: [1, -1] },
+    cable_fly: { b: 'S', A: { t: -82, hand: [50, 40] }, B: { t: -82, hand: [82, 48] }, hold: 'grip', cable: [100, 12], props: [['post', 104, 8]], eb: [0, 1] },
+    pec_deck: { b: 'SEAT', A: { hand: [44, 46] }, B: { hand: [74, 46] }, hold: 'grip', props: ['pad', 'seat'], eb: [0, 1] },
+    pushup: { b: 'S', A: { hip: [48, 78], t: -12, hand: [74, 97], ank: [16, 92], ft: 75 }, B: { hip: [48, 87], t: -6, hand: [74, 97], ank: [16, 93], ft: 75 }, eb: [-1, 0] },
+    dips: { b: 'S', A: { hip: [58, 64], t: -84, hand: [62, 64], ank: [44, 90] }, B: { hip: [56, 76], t: -72, hand: [62, 64], ank: [42, 100] }, props: [['bar', 52, 82, 65]], eb: [-1, 0], kb: [1, 1] },
+
+    deadlift: { b: 'S', A: { hip: [44, 72], t: -35, hand: [66, 86], ank: [58, 97] }, B: {}, hold: 'bb', th: 'A' },
+    rdl: { b: 'S', A: {}, B: { hip: [50, 62], t: -16, hand: [75, 82], ank: [57, 97] }, hold: 'bb', kb: [1, 0] },
+    row: { b: 'BO', A: { hand: [72, 84] }, B: { hand: [64, 67] }, hold: 'bb', eb: [-1, -1] },
+    pullup: { b: 'HANG', A: {}, B: { hip: [60, 41], ank: [50, 74] }, props: [['bar', 38, 84, 7]], eb: [-1, 0], kb: [-1, 1] },
+    lat_pd: { b: 'SEAT', A: { hand: [57, 14] }, B: { hand: [60, 48] }, hold: 'grip', cable: [58, 2], props: ['seat'], eb: [-1, 1] },
+    cable_row: { b: 'S', A: { hip: [40, 85], t: -88, ank: [74, 86], ft: -80, hand: [66, 63] }, B: { hip: [40, 85], t: -98, ank: [74, 86], ft: -80, hand: [44, 67] }, hold: 'grip', cable: [104, 70], props: [['box', 20, 89, 40, 8], ['line', 80, 74, 80, 92, 3], ['post', 106, 64]], eb: [-1, 0], kb: [0, -1] },
+    facepull: { b: 'S', A: { t: -88, hand: [84, 36] }, B: { t: -88, hand: [62, 29] }, hold: 'grip', cable: [104, 33], props: [['post', 106, 26]], eb: [-1, 0] },
+    back_ext: { b: 'S', A: { hip: [62, 56], t: 112, hr: [3, 5], ank: [94, 80], ft: 90 }, B: { hip: [62, 56], t: -172, hr: [3, 5], ank: [94, 80], ft: 90 }, props: [['line', 56, 62, 72, 62, 5], ['line', 64, 62, 64, 97, 3], ['line', 90, 86, 100, 86, 4], ['line', 95, 86, 95, 97, 3]], eb: [1, 1], kb: [0, 1] },
+
+    ohp: { b: 'S', A: { hand: [64, 34] }, B: { hand: [61, 9] }, hold: 'bb', eb: [1, 1] },
+    db_shoulder: { b: 'SEAT', A: { hand: [60, 47] }, B: { hand: [57, 27] }, hold: 'db', props: ['pad', 'seat'], eb: [1, 1] },
+    lat_raise: { b: 'S', A: { hand: [62, 60] }, B: { hand: [85, 37] }, hold: 'db', eb: [0, 1] },
+    rear_delt: { b: 'BO', A: { hand: [72, 82] }, B: { hand: [70, 60] }, hold: 'db', eb: [1, 1] },
+    shrug: { b: 'S', A: { hand: [61, 61] }, B: { hand: [61, 56], lift: 5 }, hold: 'bb' },
+    upright: { b: 'S', A: { hand: [62, 60] }, B: { hand: [63, 38] }, hold: 'bb', eb: [1, -1] },
+
+    squat: { b: 'S', A: { hr: [-5, -1] }, B: { hip: [44, 78], t: -56, hr: [-5, -1] }, hold: 'bbBack', eb: [-1, 1] },
+    front_squat: { b: 'S', A: { hr: [8, -1] }, B: { hip: [46, 80], t: -72, hr: [8, -1] }, hold: 'bbFront', eb: [1, 1] },
+    goblet: { b: 'S', A: { hr: [8, 8] }, B: { hip: [46, 81], t: -68, hr: [8, 8] }, hold: 'kb', eb: [1, 1] },
+    hack: { b: 'S', A: { t: -78, hr: [4, 6] }, B: { hip: [46, 76], t: -62, hr: [4, 6] }, props: ['pad'], eb: [1, 1] },
+    leg_press: { b: 'S', A: { hip: [40, 82], t: -155, ank: [72, 56], ft: -50, hand: [50, 86] }, B: { hip: [40, 82], t: -155, ank: [58, 64], ft: -50, hand: [50, 86] }, hold: 'sled', props: ['pad', ['box', 30, 86, 24, 11]], kb: [0, -1] },
+    lunge: { b: 'S', A: {}, B: { hip: [56, 72], ank: [72, 97], ank2: [36, 96], ft2: 10 }, hold: 'db', kb: [1, 0], kb2: [0, 1] },
+    bss: { b: 'S', A: { hip: [56, 62], ank: [64, 97], ank2: [36, 79], ft2: 30 }, B: { hip: [54, 74], ank: [70, 97], ank2: [36, 79], ft2: 30 }, hold: 'db', props: [['box', 16, 81, 24, 16]], kb: [1, 0], kb2: [0, 1] },
+    step_up: { b: 'S', A: { hip: [52, 63], ank: [72, 79], ank2: [50, 97] }, B: { hip: [74, 43], ank: [74, 79], ank2: [64, 74] }, hold: 'db', props: [['box', 64, 80, 30, 17]], kb: [1, 0] },
+    leg_ext: { b: 'SEAT', A: { t: -96, ank: [68, 97], hand: [52, 82] }, B: { t: -96, ank: [88, 80], hand: [52, 82] }, hold: 'roller', props: ['pad', 'seat'], kb: [1, -1] },
+    leg_curl: { b: 'S', A: { hip: [58, 70], t: 180, ank: [94, 70], ft: 90, hr: [-4, 8] }, B: { hip: [58, 70], t: 180, ank: [72, 50], ft: 0, hr: [-4, 8] }, hold: 'roller', props: ['pad'], kb: [0, 1], eb: [0, 1] },
+    hip_thrust: { b: 'S', A: { hip: [48, 87], t: -150, ank: [66, 97], hand: [50, 79] }, B: { hip: [46, 72], t: -178, ank: [64, 97], hand: [48, 64] }, hold: 'bbHip', props: [['box', 6, 77, 24, 20]], kb: [1, -1], eb: [1, -1] },
+    calf: { b: 'S', A: {}, B: { hip: [60, 56], ank: [60, 92], ft: 42 }, hold: 'db' },
+
+    curl: { b: 'S', A: { hand: [62, 61] }, B: { hand: [66, 36] }, hold: 'bb', eb: [-0.3, 1] },
+    preacher: { b: 'S', A: { t: -82, hand: [84, 52] }, B: { t: -82, hand: [72, 30] }, hold: 'bb', props: [['line', 62, 41, 80, 54, 6], ['line', 72, 50, 72, 97, 3]], eb: [1, 1] },
+    tri_pd: { b: 'S', A: { t: -86, hand: [72, 46] }, B: { t: -86, hand: [65, 63] }, hold: 'grip', cable: [74, 3], props: [['post', 78, 2]], eb: [-0.4, 1] },
+    skull: { b: 'LY', A: { hand: [45, 40] }, B: { hand: [36, 52] }, hold: 'bb', props: ['pad'], eb: [1, -1], kb: [1, -1] },
+    oh_ext: { b: 'S', A: { hand: [52, 32] }, B: { hand: [60, 9] }, hold: 'db', eb: [0.3, -1] },
+
+    plank: { b: 'S', A: { hip: [48, 84], t: -8, hand: [86, 96], ank: [14, 91], ft: 75 }, B: { hip: [48, 83], t: -8, hand: [86, 96], ank: [14, 91], ft: 75 }, eb: [0, 1] },
+    hlr: { b: 'HANG', A: { ank: [60, 96] }, B: { ank: [94, 62] }, props: [['bar', 38, 84, 7]], eb: [0, 1], kb: [1, 0] },
+    crunch: { b: 'S', A: { hip: [60, 91], t: 180, hr: [-2, -7], ank: [80, 97] }, B: { hip: [60, 91], t: -150, hr: [-2, -7], ank: [80, 97] }, kb: [0, -1], eb: [1, -1] },
+    cable_crunch: { b: 'S', A: { hip: [58, 74], t: -80, hr: [5, -5], ank: [38, 96] }, B: { hip: [58, 74], t: -22, hr: [5, -5], ank: [38, 96] }, hold: 'grip', cable: [64, 2], kb: [1, 1], eb: [1, 1] },
+    russian: { b: 'S', A: { hip: [50, 92], t: -125, hand: [68, 76], ank: [84, 84] }, B: { hip: [50, 92], t: -125, hand: [52, 82], ank: [84, 84] }, kb: [0, -1], eb: [1, 1] },
+    ab_wheel: { b: 'S', A: { hip: [56, 74], t: -42, hand: [76, 91], ank: [36, 95], ft: 0 }, B: { hip: [52, 83], t: -8, hand: [97, 91], ank: [36, 95], ft: 0 }, hold: 'wheel', kb: [1, 1], eb: [0, 1] },
+
+    run: { b: 'S', A: { t: -78, hand: [70, 52], hand2: [50, 66], ank: [76, 90], ank2: [40, 84] }, B: { t: -78, hand: [50, 66], hand2: [70, 52], ank: [40, 84], ank2: [76, 90] }, eb: [-1, 1], kb: [1, 0], kb2: [1, 0] },
+    cycle: { b: 'S', A: { hip: [46, 56], t: -48, hand: [80, 50], ank: [69, 86], ank2: [51, 82] }, B: { hip: [46, 56], t: -48, hand: [80, 50], ank: [51, 82], ank2: [69, 86] }, props: ['bike'], kb: [1, -1], kb2: [1, -1], eb: [0, 1] },
+    row_erg: { b: 'S', A: { hip: [44, 86], t: -60, hand: [76, 72], ank: [76, 82] }, B: { hip: [22, 86], t: -112, hand: [36, 74], ank: [76, 82] }, hold: 'grip', cable: [98, 80], props: [['line', 8, 90, 104, 90, 3], ['line', 80, 74, 80, 90, 3]], kb: [0, -1], eb: [-1, 1] },
+    elliptical: { b: 'S', A: { hip: [56, 58], t: -86, hand: [74, 42], hand2: [62, 50], ank: [66, 90], ank2: [46, 86] }, B: { hip: [56, 58], t: -86, hand: [62, 50], hand2: [74, 42], ank: [46, 86], ank2: [66, 90] }, props: [['line', 36, 94, 96, 94, 3], ['line', 88, 94, 84, 30, 3]], eb: [-1, 1] },
+
+    kb_swing: { b: 'S', A: { hip: [44, 72], t: -40, hand: [58, 90], ank: [60, 97] }, B: { t: -92, hand: [86, 38] }, hold: 'kb', th: 'B' },
+    clean: { b: 'S', A: { hip: [44, 72], t: -35, hand: [66, 86], ank: [58, 97] }, B: { hand: [67, 35] }, hold: 'bb', eb: [1, 1] },
+    thruster: { b: 'S', A: { hip: [46, 80], t: -72, hand: [62, 55] }, B: { hand: [61, 9] }, hold: 'bb', eb: [1, 1] },
+    burpee: { b: 'S', A: { hip: [50, 82], t: -40, hand: [74, 96], ank: [60, 97] }, B: { hip: [60, 57], hand: [61, 5], ank: [60, 90] }, eb: [0, 1] },
+    farmers: { b: 'S', A: { t: -88, ank: [70, 96], ank2: [50, 95], hand: [61, 61] }, B: { t: -88, ank: [50, 95], ank2: [70, 96], hand: [61, 61] }, hold: 'kb2', kb: [1, 0], kb2: [1, 0] },
+  };
+  // Variants that share a movement
+  const V = (src, o) => Object.assign({}, D[src], o);
+  D.db_bench = V('bench', { hold: 'db' });
+  D.cgbp = V('bench', {});
+  D.incline_db = V('incline_bench', { hold: 'db' });
+  D.tbar = V('row', {});
+  D.db_row = V('row', { hold: 'db', props: [['box', 76, 74, 26, 23]] });
+  D.chinup = V('pullup', {});
+  D.arnold = V('db_shoulder', {});
+  D.db_curl = V('curl', { hold: 'db' });
+  D.hammer = V('curl', { hold: 'db' });
+  D.side_plank = V('plank', {});
+  D.walk = V('run', { A: { t: -86, hand: [64, 60], hand2: [56, 60], ank: [70, 96], ank2: [50, 95] }, B: { t: -86, hand: [56, 60], hand2: [64, 60], ank: [50, 95], ank2: [70, 96] }, eb: [0, 1] });
+  D.skip = { b: 'S', A: { hand: [70, 64], ank: [60, 95], ft: 20 }, B: { hip: [60, 55], hand: [70, 60], ank: [60, 90], ft: 20 }, hold: 'rope', eb: [-1, 1] };
+
+  /* ---- what each needs and a cue ---- */
+  const I = {
+    bench: ['Barbell, flat bench', 'Lower the bar to mid-chest, press back up.'],
+    incline_bench: ['Barbell, incline bench', 'Bench at 30–45°, lower to upper chest.'],
+    db_bench: ['Dumbbells, flat bench', 'Lower the dumbbells beside your chest, press up.'],
+    incline_db: ['Dumbbells, incline bench', 'Bench at 30–45°, press up over your upper chest.'],
+    cable_fly: ['Cable machine', 'Arms slightly bent, bring the handles together in front.'],
+    pec_deck: ['Pec deck machine', 'Squeeze the pads together in front of your chest.'],
+    pushup: ['Bodyweight', 'Body straight, chest to the floor, push up.'],
+    dips: ['Parallel bars', 'Lower until elbows are about 90°, push back up.'],
+    deadlift: ['Barbell', 'Flat back, push the floor away, stand tall.'],
+    rdl: ['Barbell', 'Soft knees, push your hips back, bar down your thighs.'],
+    row: ['Barbell', 'Hinge forward, pull the bar to your belly.'],
+    pullup: ['Pull-up bar', 'Overhand grip, pull your chin over the bar.'],
+    chinup: ['Pull-up bar', 'Palms facing you, pull your chin over the bar.'],
+    lat_pd: ['Cable pulldown machine', 'Pull the bar down to your upper chest.'],
+    cable_row: ['Seated cable row', 'Sit tall, pull the handle to your stomach.'],
+    db_row: ['Dumbbell, bench', 'One hand on the bench, row the dumbbell to your hip.'],
+    tbar: ['T-bar or landmine', 'Hinge forward, pull the handle to your chest.'],
+    facepull: ['Cable machine, rope', 'Pull the rope towards your face, elbows high.'],
+    back_ext: ['Back extension bench', 'Hinge down at the hips, raise to a straight line.'],
+    ohp: ['Barbell', 'Press from your shoulders to straight overhead.'],
+    db_shoulder: ['Dumbbells, upright bench', 'Press the dumbbells from ear height to overhead.'],
+    arnold: ['Dumbbells, upright bench', 'Start palms facing you, rotate as you press up.'],
+    lat_raise: ['Dumbbells', 'Raise your arms out to the sides to shoulder height.'],
+    rear_delt: ['Dumbbells', 'Bent over, raise your arms out to the sides.'],
+    shrug: ['Barbell or dumbbells', 'Lift your shoulders straight up to your ears.'],
+    upright: ['Barbell', 'Pull the bar up your body to chest height, elbows high.'],
+    squat: ['Barbell, squat rack', 'Bar on your upper back, sit down and back, stand up.'],
+    front_squat: ['Barbell, squat rack', 'Bar on the front of your shoulders, squat upright.'],
+    goblet: ['Kettlebell or dumbbell', 'Hold the weight at your chest, squat between your knees.'],
+    hack: ['Hack squat machine', 'Back on the pad, squat down and drive up.'],
+    leg_press: ['Leg press machine', 'Lower the sled with control, press it away.'],
+    lunge: ['Dumbbells', 'Long step forward, drop your back knee, step through.'],
+    bss: ['Dumbbells, bench', 'Back foot on the bench, squat on your front leg.'],
+    step_up: ['Box or bench, dumbbells', 'Step up onto the box, stand tall, step down.'],
+    leg_ext: ['Leg extension machine', 'Straighten your legs against the pad.'],
+    leg_curl: ['Leg curl machine', 'Curl your heels towards your backside.'],
+    hip_thrust: ['Barbell, bench', 'Shoulders on the bench, drive your hips up.'],
+    calf: ['Dumbbells or machine', 'Rise up onto your toes, lower slowly.'],
+    curl: ['Barbell', 'Elbows at your sides, curl the bar to your shoulders.'],
+    db_curl: ['Dumbbells', 'Elbows at your sides, curl up, palms facing up.'],
+    hammer: ['Dumbbells', 'Palms facing each other, curl up.'],
+    preacher: ['EZ bar, preacher bench', 'Arms on the pad, curl up, lower all the way.'],
+    tri_pd: ['Cable machine', 'Elbows fixed at your sides, push down to straight.'],
+    skull: ['EZ bar or barbell, bench', 'Lower the bar to your forehead, extend back up.'],
+    cgbp: ['Barbell, flat bench', 'Hands shoulder-width, elbows tucked, press up.'],
+    oh_ext: ['Dumbbell', 'Lower the weight behind your head, extend up.'],
+    plank: ['Bodyweight', 'On your forearms, body in a straight line. Hold.'],
+    side_plank: ['Bodyweight', 'On one forearm, hips up, body straight. Hold.'],
+    hlr: ['Pull-up bar', 'Hang, raise your legs to hip height or higher.'],
+    crunch: ['Bodyweight, mat', 'Knees bent, curl your shoulders off the floor.'],
+    cable_crunch: ['Cable machine, rope', 'Kneel, crunch down by curling your spine.'],
+    russian: ['Bodyweight or plate', 'Lean back, rotate side to side.'],
+    ab_wheel: ['Ab wheel', 'From your knees, roll out with a flat back, roll in.'],
+    run: ['Treadmill or outdoors', 'Log distance and time.'],
+    cycle: ['Bike', 'Log distance and time.'],
+    row_erg: ['Rowing machine', 'Legs, then body, then arms; reverse on the way back.'],
+    walk: ['Treadmill or outdoors', 'Log distance and time.'],
+    elliptical: ['Cross trainer', 'Log distance and time.'],
+    skip: ['Skipping rope', 'Small hops on your toes, turn the rope from the wrists.'],
+    kb_swing: ['Kettlebell', 'Hinge back, snap the hips forward to swing to chest height.'],
+    clean: ['Barbell', 'Pull from the floor, catch the bar on the front of your shoulders.'],
+    thruster: ['Barbell', 'Front squat, then drive straight into an overhead press.'],
+    burpee: ['Bodyweight', 'Squat, kick back to a push-up, jump up.'],
+    farmers: ["Kettlebells or dumbbells", 'Heavy weight in each hand, walk tall.'],
+  };
+
+  /* ---- pose maths ---- */
+  function lerp(a, b, k) {
+    const o = {};
+    for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
+      const x = a[key] ?? b[key], y = b[key] ?? a[key];
+      o[key] = Array.isArray(x) ? [x[0] + (y[0] - x[0]) * k, x[1] + (y[1] - x[1]) * k] : typeof x === 'number' ? x + (y - x) * k : x;
+    }
+    return o;
+  }
+  function solve(p, e) {
+    const td = dir(p.t), lift = p.lift || 0;
+    const sh = [p.hip[0] + td[0] * T, p.hip[1] + td[1] * T - lift];
+    const head = add(sh, td, NK);
+    const hand = p.hr ? [sh[0] + p.hr[0], sh[1] + p.hr[1]] : p.hand;
+    const hand2 = p.hand2 || (p.hr2 ? [sh[0] + p.hr2[0], sh[1] + p.hr2[1]] : hand);
+    const arm = ik(sh, hand, UA, FA, e.eb || [0, 1]), arm2 = ik(sh, hand2, UA, FA, e.eb2 || e.eb || [0, 1]);
+    const leg = ik(p.hip, p.ank, TH, SH, e.kb || [1, 0]), leg2 = ik(p.hip, p.ank2 || p.ank, TH, SH, e.kb2 || e.kb || [1, 0]);
+    const foot = add(leg[1], dir(p.ft ?? 0), FT), foot2 = add(leg2[1], dir(p.ft2 ?? p.ft ?? 0), FT);
+    return { td, sh, head, hip: p.hip, arm, arm2, leg, leg2, foot, foot2 };
+  }
+  const f1 = n => Math.round(n * 10) / 10;
+  let BB = null; // bounding box of what's drawn, for cropping thumbnails
+  const track = (x, y, r = 0) => { if (!BB) return; BB[0] = Math.min(BB[0], x - r); BB[1] = Math.min(BB[1], y - r); BB[2] = Math.max(BB[2], x + r); BB[3] = Math.max(BB[3], y + r); };
+  const L = (a, b, c, extra = '') => (track(a[0], a[1], 3), track(b[0], b[1], 3), `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" class="${c}"${extra}/>`);
+  const C = (p, r, c) => (track(p[0], p[1], r + 1), `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" class="${c}"/>`);
+  const plate = p => C(p, 9, 'fg-plate') + C(p, 1.8, 'fg-hub');
+
+  function props(e, s) {
+    let g = '';
+    for (const pr of e.props || []) {
+      if (pr === 'pad') {
+        const n = [s.td[1], -s.td[0]], a = add(add(s.hip, n, 5), s.td, -6), b = add(add(s.sh, n, 5), s.td, 5);
+        const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        g += (m[1] < G - 3 ? L(m, [m[0], G], 'fg-post') : '') + L(a, b, 'fg-pad');
+      } else if (pr === 'seat') {
+        const k = s.leg[0], dk = [(k[0] - s.hip[0]) / TH, (k[1] - s.hip[1]) / TH], n = [-dk[1], dk[0]];
+        const a = add(add(s.hip, n, 5), dk, -6), b = add(add(k, n, 5), dk, -3), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        g += (m[1] < G - 3 ? L(m, [m[0], G], 'fg-post') : '') + L(a, b, 'fg-pad');
+      } else if (pr === 'bike') {
+        g += C([30, 84], 12, 'fg-wheel') + C([94, 84], 12, 'fg-wheel') + C([60, 84], 9, 'fg-cable') +
+          L([30, 84], [60, 84], 'fg-post') + L([60, 84], [46, 60], 'fg-post') + L([46, 60], [82, 54], 'fg-post') + L([82, 54], [94, 84], 'fg-post') + L([42, 60], [52, 60], 'fg-pad');
+      } else if (pr[0] === 'bar') g += L([pr[1], pr[3]], [pr[2], pr[3]], 'fg-bar');
+      else if (pr[0] === 'box') track(pr[1], pr[2]), track(pr[1] + pr[3], pr[2] + pr[4]), g += `<rect x="${pr[1]}" y="${pr[2]}" width="${pr[3]}" height="${pr[4]}" rx="2" class="fg-box"/>`;
+      else if (pr[0] === 'line') g += L([pr[1], pr[2]], [pr[3], pr[4]], 'fg-post', ` style="stroke-width:${pr[5]}"`);
+      else if (pr[0] === 'post') g += L([pr[1], pr[2]], [pr[1], G], 'fg-post') + L([pr[1] - 5, G], [pr[1] + 5, G], 'fg-post');
+    }
+    return g;
+  }
+  function hold(e, s) {
+    const h = s.arm[1], h2 = s.arm2[1];
+    switch (e.hold) {
+      case 'bb': return plate(h);
+      case 'bbBack': return '';
+      case 'bbFront': return plate(add(s.sh, [7, -3]));
+      case 'bbHip': return plate(add(s.hip, [2, -9]));
+      case 'db': return C(h, 4.4, 'fg-db') + C(h, 1.4, 'fg-hub');
+      case 'kb': return `<path d="M${f1(h[0] - 3)} ${f1(h[1] + 2)}a3 3 0 0 1 6 0" class="fg-kbh"/>` + C([h[0], h[1] + 7], 5.2, 'fg-kb');
+      case 'kb2': return `<g opacity=".4">${C([h2[0], h2[1] + 6], 4.6, 'fg-kb')}</g>` + C([h[0], h[1] + 6], 4.6, 'fg-kb');
+      case 'grip': return C(h, 2.4, 'fg-grip');
+      case 'roller': return C(add(s.leg[1], [1, -1]), 3.6, 'fg-roller');
+      case 'sled': { const a = s.foot, d = dir(-50 + 90); return L(add(a, d, -9), add(a, d, 9), 'fg-sled'); }
+      case 'wheel': return C([h[0], G - 6], 6, 'fg-wheel') + C([h[0], G - 6], 1.6, 'fg-hub');
+      case 'rope': {
+        const yTop = Math.min(s.head[1] - 14, 10), down = s.foot[1] > 0 && s.hip[1] < 58;
+        const cy = down ? G + 26 : yTop - 8;
+        return `<path d="M${f1(h[0])} ${f1(h[1])}Q${f1(s.sh[0])} ${f1(cy)} ${f1(s.sh[0] - (h[0] - s.sh[0]))} ${f1(h[1])}" class="fg-cable" fill="none"/>`;
+      }
+    }
+    return '';
+  }
+  function draw(id, k) {
+    const e = D[id]; if (!e) return '';
+    const base = B[e.b] || B.S, A = Object.assign({}, base, e.A), Bp = Object.assign({}, base, e.B);
+    const s = solve(lerp(A, Bp, k), e);
+    let g = `<line x1="2" y1="${G + 1}" x2="118" y2="${G + 1}" class="fg-ground"/>` + props(e, s);
+    if (e.hold === 'bbBack') g += plate(add(s.sh, [-5, -3])); // bar sits behind the head
+    if (e.cable) g += L(s.arm[1], e.cable, 'fg-cable') + C(e.cable, 2.6, 'fg-grip');
+    g += `<g class="fg-far">${L(s.hip, s.leg2[0], 'fg-l')}${L(s.leg2[0], s.leg2[1], 'fg-l')}${L(s.leg2[1], s.foot2, 'fg-l')}${L(s.sh, s.arm2[0], 'fg-l')}${L(s.arm2[0], s.arm2[1], 'fg-l')}</g>`;
+    g += L(s.hip, s.leg[0], 'fg-l') + L(s.leg[0], s.leg[1], 'fg-l') + L(s.leg[1], s.foot, 'fg-l');
+    g += L(s.hip, s.sh, 'fg-l fg-t') + C(s.head, HR, 'fg-head');
+    g += L(s.sh, s.arm[0], 'fg-l') + L(s.arm[0], s.arm[1], 'fg-l');
+    g += hold(e, s);
+    return g;
+  }
+
+  window.FIG = {
+    has: id => !!D[id],
+    info: id => I[id] || null,
+    /* static picture: the pose that best shows the exercise */
+    svg(id, cls) {
+      const e = D[id]; if (!e) return '';
+      BB = [1e9, 1e9, -1e9, -1e9];
+      const g = draw(id, e.th === 'A' ? 0 : 1);
+      let [x0, y0, x1, y1] = BB; BB = null;
+      x0 -= 3; y0 -= 3; x1 += 3; y1 = Math.max(y1, G + 2);
+      let w = x1 - x0, h = y1 - y0;
+      if (w / h < 1.2) { const nw = h * 1.2; x0 -= (nw - w) / 2; w = nw; } else { const nh = w / 1.2; y0 -= nh - h; h = nh; }
+      return `<svg class="${cls || ''}" viewBox="${f1(x0)} ${f1(y0)} ${f1(w)} ${f1(h)}" aria-hidden="true">${g}</svg>`;
+    },
+    /* animate between start and finish inside an <svg> element */
+    animate(el, id) {
+      if (!D[id] || !el) return;
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const t0 = performance.now(), period = 2600;
+      const step = now => {
+        if (!el.isConnected) return;
+        const k = still ? 1 : (1 - Math.cos(((now - t0) % period) / period * 2 * Math.PI)) / 2;
+        el.innerHTML = draw(id, k);
+        if (!still) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    },
+    draw,
+  };
+})();
