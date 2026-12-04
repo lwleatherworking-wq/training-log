@@ -10,8 +10,9 @@ android {
         applicationId 'com.traininglog.app'
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        // GitHub passes the build number in, so each build is a newer version
+        versionCode((project.findProperty('buildNumber') ?: '1') as Integer)
+        versionName "1.${project.findProperty('buildNumber') ?: '1'}"
     }
 
     // A fixed key, so every build can be installed as an update over the last one

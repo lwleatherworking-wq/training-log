@@ -157,6 +157,7 @@ details.h .body{padding:0 16px 14px}
 #rest .prog{position:absolute;left:0;bottom:0;height:4px;background:var(--yel);border-radius:0 0 0 16px}
 #toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--grn);color:#fff;padding:10px 18px;border-radius:12px;font-weight:600;z-index:30;max-width:calc(100% - 24px);box-shadow:0 6px 20px rgb(0 0 0/.2)}
 #toast[hidden]{display:none}
+.upd{background:var(--yel);color:#14161a;border-radius:12px;padding:10px 12px 10px 16px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:18px}.upd b{flex:1;min-width:160px}.upd .btn{min-height:40px}
 </style>
 <div id="rest" hidden role="timer" aria-label="Rest timer"><div class="prog" id="rprog"></div><span class="small">Rest</span><span class="num" id="rnum">1:30</span><button data-a="rest-15">−15</button><button data-a="rest+15">+15</button><button data-a="restskip">Skip</button></div>
 <div id="ov" class="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
@@ -226,7 +227,7 @@ function readHash(){const h=location.hash.slice(1);tab=TABS.some(t=>t[0]===h)?h:
 function render(){
   $('#nav').innerHTML=TABS.map(([k,l])=>`<a href="#${k}" class="${k==='workout'&&S.active?'live':''}" ${k===tab?'aria-current="page"':''}>${l}</a>`).join('');
   const v={workout:vWorkout,history:vHistory,exercises:vExercises,progress:vProgress,routines:vRoutines,prefs:vPrefs}[tab]();
-  $('#view').innerHTML=v;
+  $('#view').innerHTML=(upd&&!updHidden?`<div class="upd" role="status"><b>Update available: version 1.${upd.n}</b><button class="btn sm ghost" data-a="updlater" style="border-color:#14161a">Later</button><button class="btn sm primary" data-a="update">Update</button></div>`:'')+v;
   try{window.AndroidBridge&&AndroidBridge.keepScreenOn(!!S.active)}catch(e){}
   if(tab==='workout'){tickClock();drawBar(focusKg)}
   if(tab==='history')filterHistory();
@@ -418,6 +419,7 @@ function vPrefs(){
   <div class="card stack"><h3>Backup</h3><p class="small muted" style="margin:0">Everything is stored on this device only. Download a backup now and then, or to move to a new phone.</p>
   <div class="row"><button class="btn" data-a="export">Download backup</button><button class="btn" data-a="copy">Copy backup text</button><label class="btn" style="display:inline-flex;align-items:center">Restore from file<input type="file" id="impf" accept=".json,application/json" hidden></label></div></div>
   <div class="card stack"><h3>Danger zone</h3><button class="btn ghost" data-a="wipe" style="color:var(--red)">Delete all data</button></div>
+  ${window.AndroidBridge&&AndroidBridge.getVersionCode?`<div class="card row"><span style="flex:1">App version 1.${AndroidBridge.getVersionCode()}</span><button class="btn sm" data-a="checkupd">Check for updates</button></div>`:''}
   <p class="small muted">${S.workouts.length} workouts · ${S.meta.custom.length} custom exercises · ${S.meta.routines.length} routines</p></div>`;
 }
 function doImport(txt){
@@ -522,6 +524,9 @@ document.addEventListener('click',ev=>{
   case 'wipe':confirmBox('Delete every workout, routine and custom exercise on this device? This can\'t be undone.','Delete all',()=>{S={meta:clone(DEF),workouts:[],active:null};rebuildEx();save(1);render()});break;
   case 'ok':{const f=pend;pend=null;close();f&&f();break}
   case 'close':if(pickMode==='routine')pickMode='active';draft=null;close();break;
+  case 'update':AndroidBridge.openUrl(upd.url);toast('Downloading. When it finishes, open the file and tap Update.');break;
+  case 'updlater':updHidden=true;render();break;
+  case 'checkupd':checkUpdate(true);break;
   case 'rest-15':restEnd-=15e3;restTick();break;
   case 'rest+15':restEnd+=15e3;restLen+=15;restTick();break;
   case 'restskip':stopRest();break;
@@ -549,12 +554,29 @@ addEventListener('hashchange',()=>{if(!$('#ov').hidden){draft=null;pickMode='act
 addEventListener('pagehide',()=>save(1));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save(1);else tickClock()});
 
+/* ---------- app updates (Android app only) ---------- */
+const REPO='lwleatherworking-wq/training-log';
+let upd=null,updHidden=false;
+async function checkUpdate(manual){
+  if(!window.AndroidBridge||!AndroidBridge.getVersionCode)return;
+  if(manual)toast('Checking for updates…');
+  try{
+    const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
+    if(!r.ok)throw new Error(r.status);
+    const j=await r.json(),n=parseInt(String(j.tag_name||'').replace(/\D+/g,''),10)||0;
+    const a=(j.assets||[]).find(x=>/\.apk$/i.test(x.name||'')&&/^https:\/\//.test(x.browser_download_url||''));
+    if(a&&n>AndroidBridge.getVersionCode()){upd={n,url:a.browser_download_url};updHidden=false;render();if(manual)window.scrollTo(0,0)}
+    else if(manual)toast('You have the latest version');
+  }catch(e){if(manual)toast('Couldn\'t check for updates. Are you online?',1)}
+}
+
 /* ---------- Android hooks ---------- */
 window.__flush=()=>save(1);
 window.__back=()=>{if(!$('#ov').hidden){if(pickMode==='routine'&&draft&&$('#plist')){editRoutine()}else{draft=null;pickMode='active';close()}return true}if(tab!=='workout'){location.hash='workout';return true}return false};
 
 /* ---------- boot ---------- */
 load();sortW();rebuildEx();readHash();render();
+checkUpdate(false);
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if(!window.AndroidBridge&&'serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
