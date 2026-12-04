@@ -46,7 +46,14 @@ Done: *Training Log* is now on your home screen like any other app.
 - **Back up your data now and then:** Settings → Download backup saves a
   file to your phone or Google Drive. Restore it from the same screen.
   Uninstalling the app deletes its data.
-- **Updating the app:** install a newer APK over the top and your data is
+- **Getting updates:** every time the app opens it checks this repository's
+  Releases for a newer build. If there is one, a yellow banner appears:
+  tap **Update**, let it download, then open the file and tap **Update**.
+  You can also check any time in Settings. (The repository must be public
+  for phones to see new releases; your workout data never leaves the phone.)
+- **Publishing an update:** commit any change on GitHub and a new build
+  appears on the Releases page automatically, numbered 1.<build>.
+- **Updating by hand:** install a newer APK over the top and your data is
   kept. Every build from this project is signed with the same key
   (`app/traininglog.keystore`), so updates always install cleanly.
 - Google Play Protect may warn that the app is from an unknown developer.
