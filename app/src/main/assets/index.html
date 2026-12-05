@@ -265,8 +265,8 @@ function exBlock(it,i){
   const pv=j=>prev[j]||prev[prev.length-1];
   const hdr={wr:[U(),'Reps'],r:['Reps'],t:['Sec'],dt:['Km','Min']}[k];
   const inp=(s,j)=>{const p=pv(j)||{};const f=(key,val,ph,mode)=>`<input type="text" inputmode="${mode}" data-k="${key}" value="${val??''}" placeholder="${ph??''}" aria-label="${key}">`;
-    if(k==='wr')return f('w',s.w!=null?fmtW(s.w):'',p.w!=null?fmtW(p.w):'','decimal')+f('r',s.r,p.r,'numeric');
-    if(k==='r')return f('r',s.r,p.r,'numeric');
+    if(k==='wr')return f('w',s.w!=null?fmtW(s.w):'',p.w!=null?fmtW(p.w):'','decimal')+f('r',s.r,s.tr??p.r,'numeric');
+    if(k==='r')return f('r',s.r,s.tr??p.r,'numeric');
     if(k==='t')return f('s',s.s,p.s,'numeric');
     return f('d',s.d,p.d,'decimal')+f('m',s.m,p.m,'decimal')};
   return `<div class="exb"><div class="exh">${thumb(it.ex)}<button class="nm" data-a="exinfo" data-id="${esc(it.ex)}">${esc(e.name)}<small>${esc(e.muscle)}${prev.length?' · last: '+esc(prev.map(s=>fmtSet(k,s)).slice(0,3).join(', ')):''}</small></button>
@@ -406,11 +406,13 @@ function vProgress(){
 }
 
 /* ---------- routines ---------- */
+const FIVE=[['5×5 Workout A',[['squat',5,5],['bench',5,5],['row',5,5]],'Alternate A and B, about 3 times a week. When you complete every set of 5, add 2.5 kg next time (5 kg on deadlift).'],['5×5 Workout B',[['squat',5,5],['ohp',5,5],['deadlift',1,5]],'Alternate A and B, about 3 times a week. When you complete every set of 5, add 2.5 kg next time (5 kg on deadlift).']];
+const mkR=([n,its,note])=>({id:uid(),name:n,items:its.map(([e,s,r])=>r?{ex:e,sets:s,reps:r}:{ex:e,sets:s}),...(note?{note}:{})});
 const STARTERS=[['Push',[['bench',4],['ohp',3],['incline_db',3],['lat_raise',3],['tri_pd',3]]],['Pull',[['deadlift',3],['pullup',3],['row',3],['facepull',3],['db_curl',3]]],['Legs',[['squat',4],['rdl',3],['leg_press',3],['leg_curl',3],['calf',4]]],['Full body',[['squat',3],['bench',3],['row',3],['ohp',2],['plank',3]]]];
 function vRoutines(){
   const R=S.meta.routines;
   return `<div class="stack"><div class="row"><h2 style="flex:1">Routines</h2><button class="btn sm primary" data-a="newr">+ New routine</button></div>
-  ${R.length?`<div class="rlist">${R.map(r=>`<div class="card rcard"><h3>${esc(r.name)}</h3><p>${esc(r.items.map(x=>x.sets+' × '+ex(x.ex).name).join(', '))}</p><div class="row"><button class="btn sm primary" data-a="startr" data-id="${r.id}">Start</button><button class="btn sm" data-a="editr" data-id="${r.id}">Edit</button><button class="btn sm ghost" data-a="delr" data-id="${r.id}">Delete</button></div></div>`).join('')}</div>`
+  ${R.length?`<div class="rlist">${R.map(r=>`<div class="card rcard"><h3>${esc(r.name)}</h3><p>${esc(r.items.map(x=>(x.reps?x.sets+'×'+x.reps+' ':x.sets+' × ')+ex(x.ex).name).join(', '))}${r.note?`<br><span class="small">${esc(r.note)}</span>`:''}</p><div class="row"><button class="btn sm primary" data-a="startr" data-id="${r.id}">Start</button><button class="btn sm" data-a="editr" data-id="${r.id}">Edit</button><button class="btn sm ghost" data-a="delr" data-id="${r.id}">Delete</button></div></div>`).join('')}</div>`
   :`<div class="empty">A routine is a saved list of exercises and sets you can start in one tap.<br><br><button class="btn" data-a="starters">Add Push / Pull / Legs / Full body starters</button></div>`}</div>`;
 }
 let draft=null;
@@ -418,7 +420,7 @@ function editRoutine(){
   const d=draft;
   sheet(`<div class="shead"><h2>${d.isNew?'New routine':'Edit routine'}</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div>
   <label class="lbl">Name<input type="text" id="rname" value="${esc(d.name)}" placeholder="e.g. Upper body"></label>
-  <div style="margin:14px 0">${d.items.map((x,i)=>`<div class="lrow" style="cursor:default"><span class="t">${esc(ex(x.ex).name)}<small>${x.sets} set${x.sets>1?'s':''}</small></span><button class="ib" data-a="rs-" data-i="${i}" aria-label="Fewer sets">−</button><button class="ib" data-a="rs+" data-i="${i}" aria-label="More sets">+</button><button class="ib" data-a="rrm" data-i="${i}" aria-label="Remove">✕</button></div>`).join('')||'<p class="muted">No exercises yet.</p>'}</div>
+  <div style="margin:14px 0">${d.items.map((x,i)=>`<div class="lrow" style="cursor:default;flex-wrap:wrap;gap:4px 6px"><span class="t" style="flex:1 1 100%">${esc(ex(x.ex).name)}<small>${x.sets} set${x.sets>1?'s':''}${x.reps?` × ${x.reps} reps`:' · no rep target'}</small></span><span class="small muted">Sets</span><button class="ib" data-a="rs-" data-i="${i}" aria-label="Fewer sets">−</button><button class="ib" data-a="rs+" data-i="${i}" aria-label="More sets">+</button><span class="small muted">Reps</span><button class="ib" data-a="rr-" data-i="${i}" aria-label="Fewer reps">−</button><button class="ib" data-a="rr+" data-i="${i}" aria-label="More reps">+</button><button class="ib" data-a="rrm" data-i="${i}" aria-label="Remove">✕</button></div>`).join('')||'<p class="muted">No exercises yet.</p>'}</div>
   <button class="btn big" data-a="pickr">+ Add exercise</button>
   <div class="row end" style="margin-top:14px"><button class="btn ghost" data-a="close">Cancel</button><button class="btn primary" data-a="saver">Save routine</button></div>`);
 }
@@ -477,7 +479,7 @@ function beep(){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e)
 /* ---------- finishing ---------- */
 function finish(){
   const a=clone(S.active);
-  a.items=a.items.map(it=>({ex:it.ex,sets:it.sets.filter(s=>hasVal(ex(it.ex).kind,s)).map(s=>{const o={...s};delete o.done;return o})})).filter(it=>it.sets.length);
+  a.items=a.items.map(it=>({ex:it.ex,sets:it.sets.filter(s=>hasVal(ex(it.ex).kind,s)).map(s=>{const o={...s};delete o.done;delete o.tr;return o})})).filter(it=>it.sets.length);
   if(!a.items.length){toast('Log at least one set first',1);return}
   a.end=Date.now();let prs=[];
   for(const it of a.items){const k=ex(it.ex).kind,b=bestBefore(it.ex,a.start),m=Math.max(...it.sets.map(s=>score(k,s)));if(b>0&&m>b)prs.push(ex(it.ex).name+': '+fmtScore(k,m))}
@@ -495,7 +497,7 @@ document.addEventListener('click',ev=>{
   const W=id=>S.workouts.find(w=>w.id===id);
   switch(A){
   case 'start':startWorkout([]);break;
-  case 'startr':{const r=S.meta.routines.find(r=>r.id===b.dataset.id);if(r)startWorkout(r.items.map(x=>({ex:x.ex,sets:Array.from({length:x.sets},()=>({}))})),r.name);break}
+  case 'startr':{const r=S.meta.routines.find(r=>r.id===b.dataset.id);if(r)startWorkout(r.items.map(x=>({ex:x.ex,sets:Array.from({length:x.sets},()=>x.reps?{tr:x.reps}:{})})),r.name);break}
   case 'repeat':{const w=W(b.dataset.id);if(w)startWorkout(w.items.map(it=>({ex:it.ex,sets:it.sets.map(()=>({}))})),w.name);break}
   case 'pick':picker('active');break;
   case 'pickex':if(pickMode==='routine'){draft.items.push({ex:b.dataset.id,sets:3});editRoutine()}else{addToActive(b.dataset.id);close();render();setTimeout(()=>[...document.querySelectorAll('.exb')].pop()?.scrollIntoView({block:'center'}),30)}break;
@@ -507,10 +509,11 @@ document.addEventListener('click',ev=>{
   case 'delex':confirmBox('Delete this custom exercise? Logged sets stay in your history.','Delete',()=>{S.meta.custom=S.meta.custom.filter(e=>e.id!==b.dataset.id);rebuildEx();save();render()});break;
   case 'exinfo':exInfo(b.dataset.id);break;
   case 'tick':{const s=a.items[i].sets[j];s.done=!s.done;if(s.done){const k=ex(a.items[i].ex).kind,p=lastSets(a.items[i].ex,a.id),pv=p[j]||p[p.length-1]||{};
+      if(s.r==null&&s.tr!=null)s.r=s.tr;
       for(const key of {wr:['w','r'],r:['r'],t:['s'],dt:['d','m']}[k])if(s[key]==null&&pv[key]!=null)s[key]=pv[key];
       if(!hasVal(k,s)){s.done=false;toast('Enter the numbers for this set first',1);return}
       if(k==='wr')focusKg=s.w;startRest()}save();render();break}
-  case 'addset':{const st=a.items[i].sets,l=st[st.length-1]||{},n={};for(const k of ['w','r','s','d','m'])if(l[k]!=null)n[k]=l[k];st.push(n);save();render();break}
+  case 'addset':{const st=a.items[i].sets,l=st[st.length-1]||{},n={};for(const k of ['w','r','s','d','m','tr'])if(l[k]!=null)n[k]=l[k];st.push(n);save();render();break}
   case 'delset':a.items[i].sets.splice(j,1);save();render();break;
   case 'up':if(i>0){[a.items[i-1],a.items[i]]=[a.items[i],a.items[i-1]];save();render()}break;
   case 'down':if(i<a.items.length-1){[a.items[i+1],a.items[i]]=[a.items[i],a.items[i+1]];save();render()}break;
@@ -521,7 +524,7 @@ document.addEventListener('click',ev=>{
   case 'editw':{const w=W(b.dataset.id);if(!w)return;sheet(`<div class="shead"><h2>Edit workout</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div><div class="stack"><label class="lbl">Name<input type="text" id="ewn" value="${esc(w.name)}"></label><label class="lbl">Notes<textarea id="ewt">${esc(w.notes||'')}</textarea></label><div class="row end"><button class="btn ghost" data-a="close">Cancel</button><button class="btn primary" data-a="savew" data-id="${w.id}">Save</button></div></div>`);break}
   case 'savew':{const w=W(b.dataset.id);w.name=$('#ewn').value.trim()||w.name;w.notes=$('#ewt').value;save(1);close();render();break}
   case 'w2r':{const w=W(b.dataset.id);S.meta.routines.push({id:uid(),name:w.name,items:w.items.map(it=>({ex:it.ex,sets:it.sets.length}))});save(1);toast('Saved to Routines');break}
-  case 'starters':for(const[n,its]of STARTERS)S.meta.routines.push({id:uid(),name:n,items:its.map(([e,s])=>({ex:e,sets:s}))});save(1);render();break;
+  case 'starters':for(const r of [...FIVE,...STARTERS])if(!S.meta.routines.some(x=>x.name===r[0]))S.meta.routines.push(mkR(r));save(1);render();break;
   case 'newr':draft={id:uid(),name:'',items:[],isNew:true};editRoutine();break;
   case 'editr':{const r=S.meta.routines.find(r=>r.id===b.dataset.id);draft={...clone(r),isNew:false};editRoutine();break}
   case 'delr':confirmBox('Delete this routine?','Delete',()=>{S.meta.routines=S.meta.routines.filter(r=>r.id!==b.dataset.id);save(1);render()});break;
@@ -529,6 +532,8 @@ document.addEventListener('click',ev=>{
   case 'backr':editRoutine();break;
   case 'rs-':draft.name=$('#rname').value;draft.items[i].sets=Math.max(1,draft.items[i].sets-1);editRoutine();break;
   case 'rs+':draft.name=$('#rname').value;draft.items[i].sets=Math.min(12,draft.items[i].sets+1);editRoutine();break;
+  case 'rr-':draft.name=$('#rname').value;{const x=draft.items[i];x.reps=Math.max(0,(x.reps||0)-1);if(!x.reps)delete x.reps}editRoutine();break;
+  case 'rr+':draft.name=$('#rname').value;draft.items[i].reps=Math.min(50,(draft.items[i].reps||0)+1);editRoutine();break;
   case 'rrm':draft.name=$('#rname').value;draft.items.splice(i,1);editRoutine();break;
   case 'saver':{draft.name=$('#rname').value.trim();if(!draft.name){toast('Name the routine',1);return}if(!draft.items.length){toast('Add at least one exercise',1);return}
     const {isNew,...r}=draft,k=S.meta.routines.findIndex(x=>x.id===r.id);k<0?S.meta.routines.push(r):S.meta.routines[k]=r;draft=null;pickMode='active';save(1);close();render();break}
@@ -589,7 +594,9 @@ window.__flush=()=>save(1);
 window.__back=()=>{if(!$('#ov').hidden){if(pickMode==='routine'&&draft&&$('#plist')){editRoutine()}else{draft=null;pickMode='active';close()}return true}if(tab!=='workout'){location.hash='workout';return true}return false};
 
 /* ---------- boot ---------- */
-load();sortW();rebuildEx();readHash();render();
+load();sortW();rebuildEx();
+if(!S.meta.seed55){for(const r of [...FIVE].reverse())if(!S.meta.routines.some(x=>x.name===r[0]))S.meta.routines.unshift(mkR(r));S.meta.seed55=true;save(1)}
+readHash();render();
 checkUpdate(false);
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if(!window.AndroidBridge&&'serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
