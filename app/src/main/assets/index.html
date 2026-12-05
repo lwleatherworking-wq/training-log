@@ -406,7 +406,7 @@ function vProgress(){
 }
 
 /* ---------- routines ---------- */
-const FIVE=[['5×5 Workout A',[['squat',5,5],['bench',5,5],['row',5,5]],'Alternate A and B, about 3 times a week. When you complete every set of 5, add 2.5 kg next time (5 kg on deadlift).'],['5×5 Workout B',[['squat',5,5],['ohp',5,5],['deadlift',1,5]],'Alternate A and B, about 3 times a week. When you complete every set of 5, add 2.5 kg next time (5 kg on deadlift).']];
+const FIVE=[['5×5 Compound',[['squat',5,5],['bench',5,5],['row',5,5],['ohp',5,5],['deadlift',5,5]],'Add 2.5 kg next session when you complete every set of 5 (5 kg on deadlift). Many people deadlift just 1 set of 5: tap Edit to change it.']];
 const mkR=([n,its,note])=>({id:uid(),name:n,items:its.map(([e,s,r])=>r?{ex:e,sets:s,reps:r}:{ex:e,sets:s}),...(note?{note}:{})});
 const STARTERS=[['Push',[['bench',4],['ohp',3],['incline_db',3],['lat_raise',3],['tri_pd',3]]],['Pull',[['deadlift',3],['pullup',3],['row',3],['facepull',3],['db_curl',3]]],['Legs',[['squat',4],['rdl',3],['leg_press',3],['leg_curl',3],['calf',4]]],['Full body',[['squat',3],['bench',3],['row',3],['ohp',2],['plank',3]]]];
 function vRoutines(){
@@ -595,7 +595,7 @@ window.__back=()=>{if(!$('#ov').hidden){if(pickMode==='routine'&&draft&&$('#plis
 
 /* ---------- boot ---------- */
 load();sortW();rebuildEx();
-if(!S.meta.seed55){for(const r of [...FIVE].reverse())if(!S.meta.routines.some(x=>x.name===r[0]))S.meta.routines.unshift(mkR(r));S.meta.seed55=true;save(1)}
+if(!S.meta.seed55v2){S.meta.routines=S.meta.routines.filter(x=>!/^5×5 Workout [AB]$/.test(x.name));if(!S.meta.routines.some(x=>x.name===FIVE[0][0]))S.meta.routines.unshift(mkR(FIVE[0]));S.meta.seed55v2=true;save(1)}
 readHash();render();
 checkUpdate(false);
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
