@@ -408,12 +408,17 @@ function vProgress(){
 /* ---------- routines ---------- */
 const FIVE=[['5×5 Compound',[['squat',5,5],['bench',5,5],['row',5,5],['ohp',5,5],['deadlift',5,5]],'Add 2.5 kg next session when you complete every set of 5 (5 kg on deadlift). Many people deadlift just 1 set of 5: tap Edit to change it.']];
 const mkR=([n,its,note])=>({id:uid(),name:n,items:its.map(([e,s,r])=>r?{ex:e,sets:s,reps:r}:{ex:e,sets:s}),...(note?{note}:{})});
-const STARTERS=[['Push',[['bench',4],['ohp',3],['incline_db',3],['lat_raise',3],['tri_pd',3]]],['Pull',[['deadlift',3],['pullup',3],['row',3],['facepull',3],['db_curl',3]]],['Legs',[['squat',4],['rdl',3],['leg_press',3],['leg_curl',3],['calf',4]]],['Full body',[['squat',3],['bench',3],['row',3],['ohp',2],['plank',3]]]];
+const DEFAULTS=[
+['Push',[['bench',4,8],['ohp',3,8],['incline_db',3,10],['dips',3,10],['lat_raise',3,12],['tri_pd',3,12]]],
+['Pull',[['deadlift',3,5],['pullup',3,8],['row',3,8],['lat_pd',3,10],['facepull',3,15],['db_curl',3,12]]],
+['Legs',[['squat',4,6],['rdl',3,8],['leg_press',3,10],['bss',3,10],['leg_curl',3,12],['calf',4,15]]],
+['Compound Day',[['squat',4,6],['bench',4,6],['deadlift',3,5],['ohp',3,8],['row',3,8],['pullup',3,8]],'Big lifts only. Start each one with a couple of lighter warm-up sets.']];
+const STARTERS=[...DEFAULTS,['Full body',[['squat',3],['bench',3],['row',3],['ohp',2],['plank',3]]]];
 function vRoutines(){
   const R=S.meta.routines;
   return `<div class="stack"><div class="row"><h2 style="flex:1">Routines</h2><button class="btn sm primary" data-a="newr">+ New routine</button></div>
   ${R.length?`<div class="rlist">${R.map(r=>`<div class="card rcard"><h3>${esc(r.name)}</h3><p>${esc(r.items.map(x=>(x.reps?x.sets+'×'+x.reps+' ':x.sets+' × ')+ex(x.ex).name).join(', '))}${r.note?`<br><span class="small">${esc(r.note)}</span>`:''}</p><div class="row"><button class="btn sm primary" data-a="startr" data-id="${r.id}">Start</button><button class="btn sm" data-a="editr" data-id="${r.id}">Edit</button><button class="btn sm ghost" data-a="delr" data-id="${r.id}">Delete</button></div></div>`).join('')}</div>`
-  :`<div class="empty">A routine is a saved list of exercises and sets you can start in one tap.<br><br><button class="btn" data-a="starters">Add Push / Pull / Legs / Full body starters</button></div>`}</div>`;
+  :`<div class="empty">A routine is a saved list of exercises and sets you can start in one tap.<br><br><button class="btn" data-a="starters">Add Push / Pull / Legs / Compound Day / Full body starters</button></div>`}</div>`;
 }
 let draft=null;
 function editRoutine(){
@@ -596,6 +601,7 @@ window.__back=()=>{if(!$('#ov').hidden){if(pickMode==='routine'&&draft&&$('#plis
 /* ---------- boot ---------- */
 load();sortW();rebuildEx();
 if(!S.meta.seed55v2){S.meta.routines=S.meta.routines.filter(x=>!/^5×5 Workout [AB]$/.test(x.name));if(!S.meta.routines.some(x=>x.name===FIVE[0][0]))S.meta.routines.unshift(mkR(FIVE[0]));S.meta.seed55v2=true;save(1)}
+if(!S.meta.seedDefV1){for(const r of DEFAULTS)if(!S.meta.routines.some(x=>x.name.toLowerCase()===r[0].toLowerCase()))S.meta.routines.push(mkR(r));S.meta.seedDefV1=true;save(1)}
 readHash();render();
 checkUpdate(false);
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
