@@ -108,6 +108,13 @@ textarea{min-height:84px;resize:vertical}
 .rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .rcard{display:flex;flex-direction:column;gap:8px}
 .rcard p{margin:0;font-size:14px;color:var(--mut);flex:1}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.rtile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;background:var(--card);border:0;border-radius:18px;padding:12px 12px 13px;box-shadow:var(--shadow);cursor:pointer}
+.rtile b{font-family:"Barlow Condensed",sans-serif;font-size:20px;line-height:1.05;margin-top:4px;padding-right:4px}
+.rtile small{color:var(--mut);font-size:12.5px;font-weight:500}
+.rtile .rthumbs{gap:4px}.rtile .rthumbs .fth{width:34px;height:29px;border-radius:8px}
+.rtile .go{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;background:var(--grad);display:grid;place-items:center;box-shadow:0 6px 14px -6px rgb(43 89 255/.8)}
+.rtile .go svg{width:15px;height:15px;fill:#fff;margin-left:2px}
 .card .barfig{background:var(--soft);box-shadow:none}
 .rthumbs{display:flex;gap:6px}.rthumbs .fth{width:46px;height:38px;border-radius:10px}
 </style>
@@ -333,7 +340,7 @@ function vIdle(){
   <div class="wk">${days.map(d=>`<div>${d.l}<b class="${d.on?'on':''}${d.today?' today':''}"></b></div>`).join('')}</div>
   <div class="hstats"><div><span class="num">${wk.length}</span><small>This week</small></div><div><span class="num">${big(toU(wk.reduce((a,w)=>a+vol(w),0)))}</span><small>${U()} lifted</small></div><div><span class="num">${weekStreak()}</span><small>Week streak</small></div></div>
   <button class="btn big" data-a="start" style="margin-top:18px">Start an empty workout</button></div>
-  ${S.meta.routines.length?`<div class="sect">Start from a routine</div><div class="rlist">${S.meta.routines.map(r=>`<div class="card rcard"><div class="rthumbs">${r.items.slice(0,4).map(x=>thumb(x.ex)).join('')}</div><h3>${esc(r.name)}</h3><p>${esc(r.items.map(x=>ex(x.ex).name).join(', '))}</p><button class="btn sm primary" data-a="startr" data-id="${r.id}">Start</button></div>`).join('')}</div>`:`<p class="muted">Tip: save your regular sessions in <a href="#routines">Routines</a> to start them in one tap.</p>`}
+  ${S.meta.routines.length?`<div class="sect">Start from a routine</div><div class="rgrid">${S.meta.routines.map(r=>{const n=r.items.reduce((a,x)=>a+x.sets,0);return `<button class="rtile" data-a="startr" data-id="${r.id}" aria-label="Start ${esc(r.name)}"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5z"/></svg></span><span class="rthumbs">${r.items.slice(0,3).map(x=>thumb(x.ex)).join('')}</span><b>${esc(r.name)}</b><small>${r.items.length} exercise${r.items.length===1?'':'s'} · ${n} sets</small></button>`}).join('')}</div>`:`<p class="muted">Tip: save your regular sessions in <a href="#routines">Routines</a> to start them in one tap.</p>`}
   ${last?`<div class="card hl"><span class="small muted">Last workout · ${dfmt(last.start)}</span><h3>${esc(last.name)}</h3><p class="small muted" style="margin:4px 0 10px">${fmtLen(last.end-last.start)} · ${nSets(last)} set${nSets(last)===1?'':'s'} · ${big(toU(vol(last)))} ${U()}</p><p style="margin:0 0 10px">${esc(last.items.map(i=>i.sets.length+' × '+ex(i.ex).name).join(' · '))}</p><button class="btn sm" data-a="repeat" data-id="${last.id}">Repeat this workout</button></div>`:''}
   <div class="card"><h3>Plate calculator</h3><div class="row" style="margin:8px 0"><label class="lbl" style="flex:1">Total weight (${U()})<input type="text" inputmode="decimal" id="pcalc" placeholder="e.g. ${U()==='kg'?100:225}"></label></div>
   <div class="barfig"><svg id="bar" viewBox="0 0 600 140" role="img" aria-label="Barbell loaded with plates"></svg><p id="plates" class="muted"></p></div></div>
