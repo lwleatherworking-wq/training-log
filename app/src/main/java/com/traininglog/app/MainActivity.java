@@ -22,7 +22,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Hosts the Training Log app. The whole app (HTML, fonts) is bundled inside the APK
+ * Hosts the Ironbook app. The whole app (HTML, fonts) is bundled inside the APK
  * under assets/ and served locally, so it works with no internet connection.
  * Workout data is kept in the app's private storage on the phone.
  */

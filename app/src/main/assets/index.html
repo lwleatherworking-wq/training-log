@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#15171c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Training Log</title>
+<title>Ironbook</title>
 <style>
 @font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
@@ -217,7 +217,7 @@ details.h .body{padding:4px 18px 16px}
 <header class="top"><div class="wrap">
 <div class="brand">
 <span class="logo"><svg width="22" height="15" viewBox="0 0 34 22" aria-hidden="true"><rect x="0" y="9" width="34" height="4" rx="1.5" fill="#fff"/><rect x="4" y="1" width="5" height="20" rx="2" fill="#fff"/><rect x="25" y="1" width="5" height="20" rx="2" fill="#fff"/><rect x="10" y="4" width="3" height="14" rx="1.5" fill="#e0582f"/><rect x="21" y="4" width="3" height="14" rx="1.5" fill="#e0582f"/></svg></span>
-<h1>Training Log</h1><span id="sync">Saved on this device</span>
+<h1>Ironbook</h1><span id="sync">Saved on this device</span>
 </div>
 <nav id="nav" aria-label="Sections"></nav>
 </div></header>
@@ -500,7 +500,7 @@ function vPrefs(){
 }
 function doImport(txt){
   let j;try{j=JSON.parse(txt)}catch(e){toast('That file isn\'t a valid backup',1);return}
-  if(!j||!Array.isArray(j.workouts)||!j.meta){toast('That file isn\'t a Training Log backup',1);return}
+  if(!j||!Array.isArray(j.workouts)||!j.meta){toast('That file isn\'t an Ironbook backup',1);return}
   confirmBox(`Replace everything on this device with the backup (${j.workouts.length} workouts)?`,'Restore',()=>{S={meta:{...clone(DEF),...j.meta},workouts:j.workouts,active:j.active||null};sortW();rebuildEx();save(1);render();toast('Backup restored')});
 }
 
@@ -598,7 +598,7 @@ document.addEventListener('click',ev=>{
   case 'saver':{draft.name=$('#rname').value.trim();if(!draft.name){toast('Name the routine',1);return}if(!draft.items.length){toast('Add at least one exercise',1);return}
     const {isNew,...r}=draft,k=S.meta.routines.findIndex(x=>x.id===r.id);k<0?S.meta.routines.push(r):S.meta.routines[k]=r;draft=null;pickMode='active';save(1);close();render();break}
   case 'units':S.meta.units=b.dataset.u;save(1);render();break;
-  case 'export':{if(window.AndroidBridge){AndroidBridge.saveBackup(JSON.stringify(S,null,1),`training-log-${new Date().toLocaleDateString('en-CA')}.json`);break}const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=`training-log-${new Date().toLocaleDateString('en-CA')}.json`;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Backup downloaded');break}
+  case 'export':{if(window.AndroidBridge){AndroidBridge.saveBackup(JSON.stringify(S,null,1),`ironbook-backup-${new Date().toLocaleDateString('en-CA')}.json`);break}const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=`ironbook-backup-${new Date().toLocaleDateString('en-CA')}.json`;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Backup downloaded');break}
   case 'copy':navigator.clipboard.writeText(JSON.stringify(S)).then(()=>toast('Backup copied — paste it somewhere safe'),()=>toast('Copy was blocked here',1));break;
   case 'wipe':confirmBox('Delete every workout, routine and custom exercise on this device? This can\'t be undone.','Delete all',()=>{S={meta:clone(DEF),workouts:[],active:null};rebuildEx();save(1);render()});break;
   case 'ok':{const f=pend;pend=null;close();f&&f();break}

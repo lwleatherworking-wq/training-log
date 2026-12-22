@@ -1,11 +1,11 @@
-# Training Log — Android app
+# Ironbook — Android app
 
 A self-contained Android app for tracking exercises, sets and workouts.
 Everything runs on the phone: no website, no account, works with no signal.
 Your data is stored privately inside the app on your phone.
 
 This folder is the app's source project. It needs building once into an
-installable file (`TrainingLog.apk`). Pick one of the two ways below.
+installable file (`Ironbook.apk`). Pick one of the two ways below.
 
 ---
 
@@ -24,11 +24,11 @@ installable file (`TrainingLog.apk`). Pick one of the two ways below.
    (If it doesn't start, click "Build Android app", then **Run workflow**.)
 5. On your **phone**, open the repository in Chrome, go to **Releases**
    (on the main page, right-hand side or near the bottom), and tap
-   **TrainingLog.apk** to download it.
+   **Ironbook.apk** to download it.
 6. Open the downloaded file. Android will ask you to allow Chrome to
    **install unknown apps**. Allow it, go back, and tap **Install**.
 
-Done: *Training Log* is now on your home screen like any other app.
+Done: *Ironbook* is now on your home screen like any other app.
 
 ## Way 2: build it with Android Studio on a computer
 
