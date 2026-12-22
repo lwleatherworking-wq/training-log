@@ -1,10 +1,24 @@
 package com.traininglog.app;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
+import android.content.ContentResolver;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.DocumentsContract;
+import android.util.Base64;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -16,8 +30,13 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import androidx.core.content.FileProvider;
 import androidx.webkit.WebViewAssetLoader;
 
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
@@ -25,6 +44,11 @@ import java.nio.charset.StandardCharsets;
  * Hosts the Ironbook app. The whole app (HTML, fonts) is bundled inside the APK
  * under assets/ and served locally, so it works with no internet connection.
  * Workout data is kept in the app's private storage on the phone.
+ *
+ * Native extras the page can use through AndroidBridge:
+ *  - a rest-timer countdown notification, and an alert when rest ends while the app is in the background
+ *  - sharing a workout summary picture
+ *  - saving backups, including automatic backups to a folder the user picks
  */
 public class MainActivity extends Activity {
 
@@ -32,14 +56,25 @@ public class MainActivity extends Activity {
     private static final String START_URL = "https://" + HOST + "/assets/index.html";
     private static final int REQ_OPEN_FILE = 1;
     private static final int REQ_SAVE_FILE = 2;
+    private static final int REQ_TREE = 3;
+    private static final int REQ_NOTIFY = 7;
+
+    private static final String CH_COUNT = "rest_countdown";
+    private static final String CH_DONE = "rest_done";
+    private static final int ID_COUNT = 1;
+    private static final int ID_DONE = 2;
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private String pendingBackup;
+    private boolean resumed;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable restDone = this::onRestDone;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        createChannels();
 
         web = new WebView(this);
         setContentView(web);
@@ -146,6 +181,223 @@ public class MainActivity extends Activity {
                 else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             });
         }
+
+        /* ---- rest timer ---- */
+        @JavascriptInterface
+        public void restStart(final int seconds) {
+            runOnUiThread(() -> startRestTimer(seconds));
+        }
+
+        @JavascriptInterface
+        public void restCancel() {
+            runOnUiThread(MainActivity.this::cancelRestTimer);
+        }
+
+        /* ---- sharing ---- */
+        @JavascriptInterface
+        public void shareImage(final String base64Png) {
+            runOnUiThread(() -> sharePng(base64Png));
+        }
+
+        /* ---- automatic backups ---- */
+        @JavascriptInterface
+        public boolean hasBackupFolder() {
+            return prefs().getString("tree", null) != null;
+        }
+
+        @JavascriptInterface
+        public String backupFolderName() {
+            return prefs().getString("treeName", "");
+        }
+
+        @JavascriptInterface
+        public void chooseBackupFolder() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                try {
+                    startActivityForResult(i, REQ_TREE);
+                } catch (ActivityNotFoundException e) {
+                    toast("This phone can't pick a folder");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void writeAutoBackup(final String json) {
+            new Thread(() -> {
+                final boolean ok = writeBackupFile(json);
+                runOnUiThread(() -> js("window.__backupDone&&window.__backupDone(" + ok + ",'auto')"));
+            }).start();
+        }
+    }
+
+    /* ---------------- rest timer ---------------- */
+
+    private void createChannels() {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        NotificationChannel count = new NotificationChannel(CH_COUNT, "Rest countdown", NotificationManager.IMPORTANCE_LOW);
+        count.setDescription("Shows the time left on your rest timer");
+        count.setShowBadge(false);
+        NotificationChannel done = new NotificationChannel(CH_DONE, "Rest finished", NotificationManager.IMPORTANCE_HIGH);
+        done.setDescription("Alerts you when your rest is over");
+        done.enableVibration(true);
+        done.setVibrationPattern(new long[]{0, 300, 150, 300});
+        nm.createNotificationChannel(count);
+        nm.createNotificationChannel(done);
+    }
+
+    @SuppressWarnings("deprecation")
+    private Notification.Builder builder(String channel) {
+        if (Build.VERSION.SDK_INT >= 26) return new Notification.Builder(this, channel);
+        return new Notification.Builder(this);
+    }
+
+    private PendingIntent openAppIntent() {
+        Intent i = new Intent(this, MainActivity.class);
+        i.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    private boolean canNotify() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            if (!prefs().getBoolean("askedNotify", false)) {
+                prefs().edit().putBoolean("askedNotify", true).apply();
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFY);
+            }
+            return false;
+        }
+        return true;
+    }
+
+    @SuppressWarnings("deprecation")
+    private void startRestTimer(int seconds) {
+        handler.removeCallbacks(restDone);
+        if (seconds <= 0) return;
+        handler.postDelayed(restDone, seconds * 1000L);
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        nm.cancel(ID_DONE);
+        if (!canNotify()) return;
+        long endAt = System.currentTimeMillis() + seconds * 1000L;
+        Notification.Builder b = builder(CH_COUNT)
+                .setSmallIcon(R.drawable.ic_stat_rest)
+                .setContentTitle("Resting")
+                .setContentText("Your next set is up when the timer ends")
+                .setWhen(endAt)
+                .setShowWhen(true)
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(openAppIntent());
+        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_LOW);
+        nm.notify(ID_COUNT, b.build());
+    }
+
+    private void cancelRestTimer() {
+        handler.removeCallbacks(restDone);
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        nm.cancel(ID_COUNT);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void onRestDone() {
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        nm.cancel(ID_COUNT);
+        if (resumed) return; // the app is on screen and beeps by itself
+        if (!canNotify()) return;
+        Notification.Builder b = builder(CH_DONE)
+                .setSmallIcon(R.drawable.ic_stat_rest)
+                .setContentTitle("Rest over")
+                .setContentText("Time for your next set")
+                .setAutoCancel(true)
+                .setContentIntent(openAppIntent());
+        if (Build.VERSION.SDK_INT < 26) {
+            b.setPriority(Notification.PRIORITY_HIGH);
+            b.setDefaults(Notification.DEFAULT_ALL);
+        }
+        nm.notify(ID_DONE, b.build());
+    }
+
+    /* ---------------- sharing ---------------- */
+
+    private void sharePng(String base64Png) {
+        try {
+            byte[] bytes = Base64.decode(base64Png, Base64.DEFAULT);
+            File dir = new File(getCacheDir(), "share");
+            if (!dir.exists() && !dir.mkdirs()) throw new java.io.IOException("No share folder");
+            File f = new File(dir, "ironbook-workout.png");
+            try (FileOutputStream out = new FileOutputStream(f)) {
+                out.write(bytes);
+            }
+            Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".files", f);
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("image/png");
+            send.putExtra(Intent.EXTRA_STREAM, uri);
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(send, "Share workout"));
+        } catch (Exception e) {
+            toast("Couldn't share the picture");
+        }
+    }
+
+    /* ---------------- backups ---------------- */
+
+    private SharedPreferences prefs() {
+        return getSharedPreferences("ironbook", MODE_PRIVATE);
+    }
+
+    private String folderName(Uri tree) {
+        try {
+            Uri doc = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+            try (Cursor c = getContentResolver().query(doc,
+                    new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+                if (c != null && c.moveToFirst()) return c.getString(0);
+            }
+        } catch (Exception ignored) {
+        }
+        return "your chosen folder";
+    }
+
+    /** Writes the backup over the same file each time; makes the file if it's missing. */
+    private synchronized boolean writeBackupFile(String json) {
+        String tree = prefs().getString("tree", null);
+        if (tree == null) return false;
+        ContentResolver cr = getContentResolver();
+        byte[] data = json.getBytes(StandardCharsets.UTF_8);
+        String doc = prefs().getString("doc", null);
+        if (doc != null) {
+            Uri d = Uri.parse(doc);
+            try (OutputStream out = cr.openOutputStream(d, "wt")) {
+                if (out != null) {
+                    out.write(data);
+                    return true;
+                }
+            } catch (Exception e) {
+                try {
+                    DocumentsContract.deleteDocument(cr, d);
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        try {
+            Uri t = Uri.parse(tree);
+            Uri parent = DocumentsContract.buildDocumentUriUsingTree(t, DocumentsContract.getTreeDocumentId(t));
+            Uri d = DocumentsContract.createDocument(cr, parent, "application/json", "Ironbook backup.json");
+            if (d == null) return false;
+            prefs().edit().putString("doc", d.toString()).apply();
+            try (OutputStream out = cr.openOutputStream(d, "wt")) {
+                if (out == null) return false;
+                out.write(data);
+                return true;
+            }
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     @Override
@@ -162,12 +414,29 @@ public class MainActivity extends Activity {
                     if (out == null) throw new java.io.IOException("No output stream");
                     out.write(pendingBackup.getBytes(StandardCharsets.UTF_8));
                     toast("Backup saved");
+                    js("window.__backupDone&&window.__backupDone(true,'manual')");
                 } catch (Exception e) {
                     toast("Couldn't save the backup");
                 }
             }
             pendingBackup = null;
+        } else if (requestCode == REQ_TREE) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                Uri tree = data.getData();
+                try {
+                    getContentResolver().takePersistableUriPermission(tree,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                } catch (Exception ignored) {
+                }
+                String name = folderName(tree);
+                prefs().edit().putString("tree", tree.toString()).putString("treeName", name).remove("doc").apply();
+                js("window.__folderPicked&&window.__folderPicked(" + JSONObject.quote(name) + ")");
+            }
         }
+    }
+
+    private void js(String code) {
+        if (web != null) web.evaluateJavascript(code, null);
     }
 
     @Override
@@ -181,13 +450,23 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        resumed = true;
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        nm.cancel(ID_DONE);
+    }
+
+    @Override
     protected void onPause() {
-        if (web != null) web.evaluateJavascript("window.__flush && window.__flush()", null);
+        resumed = false;
+        js("window.__flush && window.__flush()");
         super.onPause();
     }
 
     @Override
     protected void onDestroy() {
+        handler.removeCallbacks(restDone);
         if (web != null) web.destroy();
         super.onDestroy();
     }
