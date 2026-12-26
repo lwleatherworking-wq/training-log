@@ -110,6 +110,66 @@
   D.walk = V('run', { A: { t: -86, hand: [64, 60], hand2: [56, 60], ank: [70, 96], ank2: [50, 95] }, B: { t: -86, hand: [56, 60], hand2: [64, 60], ank: [50, 95], ank2: [70, 96] }, eb: [0, 1] });
   D.skip = { b: 'S', A: { hand: [70, 64], ank: [60, 95], ft: 20 }, B: { hip: [60, 55], hand: [70, 60], ank: [60, 90], ft: 20 }, hold: 'rope', eb: [-1, 1] };
 
+
+  /* ---- added Dec 2026 ---- */
+  Object.assign(D, {
+    decline_bench: { b: 'S', A: { hip: [72, 64], t: 168, ank: [88, 80], ft: 60, hand: [42, 40] }, B: { hip: [72, 64], t: 168, ank: [88, 80], ft: 60, hand: [48, 66] }, hold: 'bb', props: ['pad'], eb: [1, 1], kb: [1, -1] },
+    smith_bench: V('bench', { props: ['pad', ['bar', 30, 30, 4], ['line', 30, 4, 30, 97, 2], ['line', 60, 4, 60, 97, 2]] }),
+    machine_press: { b: 'SEAT', A: { hand: [66, 50] }, B: { hand: [86, 48] }, hold: 'grip', props: ['pad', 'seat'], eb: [0, 1] },
+    db_fly: { b: 'LY', A: { hand: [45, 40] }, B: { hand: [32, 62] }, hold: 'db', props: ['pad'], eb: [1, -1], kb: [1, -1] },
+    sumo_deadlift: { b: 'S', A: { hip: [46, 74], t: -52, hand: [62, 86], ank: [60, 97] }, B: {}, hold: 'bb', th: 'A' },
+    trap_bar: V('deadlift', {}),
+    rack_pull: { b: 'S', A: { hip: [48, 64], t: -48, hand: [66, 72] }, B: {}, hold: 'bb', th: 'A', props: [['box', 56, 80, 30, 17]] },
+    stiff_leg: { b: 'S', A: {}, B: { hip: [52, 61], t: -10, hand: [78, 88], ank: [58, 97] }, hold: 'bb', kb: [1, 0] },
+    straight_arm_pd: { b: 'S', A: { t: -72, hand: [84, 24] }, B: { t: -72, hand: [70, 62] }, hold: 'grip', cable: [86, 3], props: [['post', 92, 2]], eb: [1, -1] },
+    inverted_row: { b: 'S', A: { hip: [46, 87], t: -20, hand: [76, 58], ank: [14, 95], ft: 90 }, B: { hip: [46, 78], t: -34, hand: [76, 58], ank: [14, 95], ft: 90 }, props: [['bar', 62, 94, 57], ['line', 92, 57, 92, 97, 3]], eb: [-1, 1] },
+    good_morning: { b: 'S', A: { hr: [-5, -1] }, B: { hip: [50, 62], t: -12, hr: [-5, -1], ank: [57, 97] }, hold: 'bbBack', eb: [-1, 1] },
+    machine_row: V('cable_row', {}),
+    machine_shoulder: V('db_shoulder', { hold: 'grip' }),
+    front_raise: V('lat_raise', {}),
+    cable_lat_raise: V('lat_raise', { hold: 'grip', cable: [56, 95] }),
+    reverse_pec_deck: { b: 'SEAT', A: { hand: [74, 46] }, B: { hand: [46, 46] }, hold: 'grip', props: ['pad', 'seat'], eb: [0, 1] },
+    db_shrug: V('shrug', { hold: 'db' }),
+    push_press: { b: 'S', A: { hip: [58, 65], hand: [64, 37] }, B: { hand: [61, 9] }, hold: 'bb', eb: [1, 1] },
+    landmine_press: { b: 'S', A: { t: -84, hand: [68, 36] }, B: { t: -80, hand: [88, 16] }, hold: 'grip', cable: [20, 96], eb: [1, 1] },
+    smith_squat: V('squat', { props: [['line', 34, 4, 34, 97, 2], ['line', 82, 4, 82, 97, 2]] }),
+    box_squat: V('squat', { props: [['box', 26, 80, 18, 17]] }),
+    seated_leg_curl: { b: 'SEAT', A: { t: -96, ank: [88, 80], hand: [52, 82] }, B: { t: -96, ank: [64, 99], hand: [52, 82] }, hold: 'roller', props: ['pad', 'seat'], kb: [1, -1] },
+    hip_abduction: { b: 'SEAT', A: { t: -100, hand: [54, 82] }, B: { t: -100, hand: [54, 82], ank: [76, 96] }, props: ['pad', 'seat'] },
+    glute_bridge: { b: 'S', A: { hip: [50, 92], t: 178, ank: [70, 97], hand: [30, 95] }, B: { hip: [50, 80], t: 154, ank: [70, 97], hand: [30, 95] }, kb: [1, -1], eb: [0, 1] },
+    wall_sit: { b: 'SEAT', A: { hand: [66, 78] }, B: { hand: [66, 78] }, props: [['line', 48, 12, 48, 97, 3]] },
+    reverse_lunge: V('lunge', {}),
+    seated_calf: { b: 'SEAT', A: { ank: [74, 97], ft: 0, hand: [72, 76] }, B: { ank: [74, 93], ft: 40, hand: [72, 72] }, props: ['seat', ['box', 70, 75, 14, 4]] },
+    nordic: { b: 'S', A: { hip: [58, 74], t: -84, hr: [6, 8], ank: [38, 96] }, B: { hip: [66, 79], t: -24, hr: [6, 8], ank: [38, 96] }, props: [['box', 26, 88, 14, 9]], kb: [1, 1], eb: [1, 1] },
+    ez_curl: V('curl', {}),
+    cable_curl: V('curl', { hold: 'grip', cable: [64, 96] }),
+    concentration: { b: 'SEAT', A: { t: -62, hand: [78, 88] }, B: { t: -62, hand: [74, 62] }, hold: 'db', props: ['seat'], eb: [-1, 1] },
+    rope_pushdown: V('tri_pd', {}),
+    db_kickback: { b: 'BO', A: { hand: [68, 74] }, B: { hand: [46, 58] }, hold: 'db', eb: [-1, -1] },
+    reverse_curl: V('curl', {}),
+    wrist_curl: { b: 'SEAT', A: { t: -66, hand: [86, 76] }, B: { t: -66, hand: [87, 70] }, hold: 'db', props: ['seat'], eb: [-1, 1] },
+    dead_bug: { b: 'S', A: { hip: [60, 91], t: 180, hand: [36, 66], ank: [78, 72] }, B: { hip: [60, 91], t: 180, hand: [22, 80], ank: [90, 88] }, kb: [0, -1], eb: [0, -1] },
+    pallof: { b: 'S', A: { t: -88, hand: [66, 46] }, B: { t: -88, hand: [86, 45] }, hold: 'grip', cable: [104, 44], props: [['post', 106, 36]], eb: [0, 1] },
+    mountain_climber: { b: 'S', A: { hip: [48, 80], t: -14, hand: [74, 97], ank: [16, 92], ank2: [56, 90], ft: 75 }, B: { hip: [48, 80], t: -14, hand: [74, 97], ank: [56, 90], ank2: [16, 92], ft: 75 }, eb: [-1, 0], kb: [1, 1], kb2: [1, 1] },
+    leg_raise: { b: 'S', A: { hip: [58, 91], t: 180, hand: [44, 95], ank: [94, 92] }, B: { hip: [58, 91], t: 180, hand: [44, 95], ank: [66, 56] }, kb: [1, -1], eb: [0, 1] },
+    hollow: { b: 'S', A: { hip: [60, 90], t: -168, hr: [-24, -2], ank: [96, 84] }, B: { hip: [60, 90], t: -170, hr: [-24, -2], ank: [96, 85] }, eb: [-1, -1] },
+    stair: V('step_up', { hold: null, props: [['box', 64, 80, 30, 17], ['box', 92, 63, 26, 34]] }),
+    air_bike: V('cycle', {}),
+    ski_erg: { b: 'S', A: { t: -88, hand: [66, 16] }, B: { hip: [50, 68], t: -40, hand: [72, 76], ank: [60, 97] }, hold: 'grip', cable: [70, 3], props: [['post', 84, 2]], eb: [0, 1] },
+    sled_push: { b: 'S', A: { hip: [48, 66], t: -24, hand: [80, 60], ank: [66, 97], ank2: [30, 92] }, B: { hip: [50, 66], t: -24, hand: [82, 60], ank: [36, 92], ank2: [64, 97] }, props: [['box', 82, 76, 24, 21], ['line', 82, 60, 88, 76, 4]], eb: [0, 1], kb: [1, 0], kb2: [1, 0] },
+    sled_pull: { b: 'S', A: { hip: [58, 66], t: -104, hand: [74, 64], ank: [72, 97], ank2: [46, 96] }, B: { hip: [56, 66], t: -104, hand: [74, 64], ank: [48, 96], ank2: [70, 97] }, cable: [114, 94], props: [['box', 106, 88, 12, 9]], eb: [0, 1], kb: [1, 0], kb2: [1, 0] },
+    sandbag_carry: { b: 'S', A: { t: -88, hr: [-4, -6], ank: [70, 96], ank2: [50, 95] }, B: { t: -88, hr: [-4, -6], ank: [50, 95], ank2: [70, 96] }, hold: 'bag', eb: [1, 1], kb: [1, 0], kb2: [1, 0] },
+    tire_flip: { b: 'S', A: { hip: [44, 76], t: -32, hand: [70, 88], ank: [56, 97] }, B: { hip: [58, 60], t: -70, hand: [84, 54], ank: [60, 97] }, props: [['box', 68, 86, 46, 11]], eb: [0, 1] },
+    battle_ropes: { b: 'S', A: { hip: [54, 68], t: -78, hand: [80, 48], ank: [62, 97] }, B: { hip: [54, 68], t: -78, hand: [80, 66], ank: [62, 97] }, cable: [118, 94], eb: [0, 1] },
+    wall_ball: { b: 'S', A: { hip: [46, 80], t: -72, hand: [64, 54] }, B: { hand: [62, 8] }, hold: 'ball', props: [['line', 90, 2, 90, 97, 3]], eb: [1, 1] },
+    ball_slam: { b: 'S', A: { hand: [61, 8] }, B: { hip: [46, 76], t: -40, hand: [74, 92] }, hold: 'ball', eb: [0, 1] },
+    box_jump: { b: 'S', A: { hip: [48, 80], t: -46, hand: [40, 72], ank: [58, 97] }, B: { hip: [74, 44], t: -88, hand: [80, 60], ank: [74, 79] }, props: [['box', 62, 80, 28, 17]], eb: [0, 1], kb: [1, 0] },
+    power_snatch: { b: 'S', A: { hip: [44, 72], t: -35, hand: [66, 86], ank: [58, 97] }, B: { hand: [58, 7] }, hold: 'bb', eb: [-1, 0] },
+  });
+  D.hip_adduction = V('hip_abduction', {});
+  D.dummy_drag = V('sled_pull', {});
+  D.hose_drag = V('sled_pull', {});
+
   /* ---- what each needs and a cue ---- */
   const I = {
     bench: ['Barbell, flat bench', 'Lower the bar to mid-chest, press back up.'],
@@ -178,6 +238,66 @@
     farmers: ["Kettlebells or dumbbells", 'Heavy weight in each hand, walk tall.'],
   };
 
+
+  Object.assign(I, {
+    decline_bench: ['Barbell, decline bench', 'Feet locked in, lower the bar to your lower chest, press up.'],
+    smith_bench: ['Smith machine, flat bench', 'Unrack by twisting the bar, lower to mid-chest, press up.'],
+    machine_press: ['Chest press machine', 'Handles at chest height, press forward until your arms are straight.'],
+    db_fly: ['Dumbbells, flat bench', 'Slight bend in the elbows, open your arms wide, hug them back together.'],
+    sumo_deadlift: ['Barbell', 'Wide stance, hands inside your knees, push the floor apart and stand up.'],
+    trap_bar: ['Trap (hex) bar', 'Stand inside the bar, flat back, drive through the floor to stand tall.'],
+    rack_pull: ['Barbell, rack or blocks', 'Bar starts at knee height. Lock out with hips and back, lower with control.'],
+    stiff_leg: ['Barbell', 'Legs nearly straight, hinge at the hips and lower the bar down your legs.'],
+    straight_arm_pd: ['Cable machine', 'Arms straight, sweep the bar from overhead down to your thighs.'],
+    inverted_row: ['Smith machine bar or rings', 'Hang under the bar, body straight, pull your chest to it.'],
+    good_morning: ['Barbell', 'Bar on your back, soft knees, push your hips back until your torso is near flat.'],
+    machine_row: ['Row machine', 'Chest on the pad, pull the handles back, squeeze your shoulder blades.'],
+    machine_shoulder: ['Shoulder press machine', 'Press the handles from shoulder height to overhead.'],
+    front_raise: ['Dumbbells or plate', 'Raise the weight in front of you to shoulder height, lower slowly.'],
+    cable_lat_raise: ['Cable machine', 'Cable from low, raise your arm out to the side to shoulder height.'],
+    reverse_pec_deck: ['Pec deck machine', 'Face the pad, sweep your arms back to work the rear shoulders.'],
+    db_shrug: ['Dumbbells', 'Lift your shoulders straight up to your ears and pause.'],
+    push_press: ['Barbell', 'Small dip at the knees, drive up and press the bar overhead.'],
+    landmine_press: ['Barbell in a landmine', 'Press the end of the bar up and forward from your shoulder.'],
+    smith_squat: ['Smith machine', 'Feet a little forward, squat down and drive up.'],
+    box_squat: ['Barbell, box', 'Sit back onto the box, pause, then drive up.'],
+    seated_leg_curl: ['Seated leg curl machine', 'Curl the pad down and back under the seat.'],
+    hip_abduction: ['Hip abduction machine', 'Push your knees out against the pads, return slowly.'],
+    hip_adduction: ['Hip adduction machine', 'Squeeze your knees together against the pads.'],
+    glute_bridge: ['Bodyweight or barbell', 'Lying on your back, knees bent, drive your hips up.'],
+    wall_sit: ['Wall', 'Back flat on the wall, thighs level with the floor. Hold.'],
+    reverse_lunge: ['Dumbbells', 'Step back, drop your back knee, push back up through the front foot.'],
+    seated_calf: ['Seated calf raise machine', 'Pad on your knees, raise your heels as high as you can.'],
+    nordic: ['Partner or anchored ankles', 'Kneel, ankles held, lower your body forward as slowly as you can.'],
+    ez_curl: ['EZ bar', 'Elbows at your sides, curl the bar up on the angled grips.'],
+    cable_curl: ['Cable machine', 'Cable from low, curl the bar to your shoulders.'],
+    concentration: ['Dumbbell, bench', 'Elbow against your inner thigh, curl up slowly.'],
+    rope_pushdown: ['Cable machine, rope', 'Elbows fixed, push down and spread the rope at the bottom.'],
+    db_kickback: ['Dumbbell', 'Bent over, upper arm still, straighten your arm back.'],
+    reverse_curl: ['Barbell or EZ bar', 'Palms down, curl up. Works the forearms and grip.'],
+    wrist_curl: ['Dumbbell, bench', 'Forearm on your thigh, curl the weight up with your wrist only.'],
+    dead_bug: ['Bodyweight, mat', 'On your back, lower opposite arm and leg, keep your back flat.'],
+    pallof: ['Cable machine', 'Stand side-on to the cable, press the handle out and resist the twist.'],
+    mountain_climber: ['Bodyweight', 'Plank position, drive your knees to your chest one at a time.'],
+    leg_raise: ['Bodyweight, mat', 'Lying flat, raise straight legs to vertical, lower slowly.'],
+    hollow: ['Bodyweight, mat', 'Lower back pressed down, arms and legs off the floor. Hold.'],
+    stair: ['Stair climber or stairs', 'Steady pace, upright posture. Log the time.'],
+    air_bike: ['Air bike (Assault bike)', 'Push and pull the handles as you pedal. Log distance and time.'],
+    ski_erg: ['Ski erg', 'Pull the handles down by hinging at the hips. Log distance and time.'],
+    sled_push: ['Sled', 'Arms locked, body low, drive with short powerful steps. Log weight and lengths as reps.'],
+    sled_pull: ['Sled, rope or harness', 'Walk backwards with control, pulling the sled. Log weight and lengths as reps.'],
+    sandbag_carry: ['Sandbag', 'Sandbag on your shoulder, walk tall. Swap shoulders each length.'],
+    dummy_drag: ['Rescue dummy or heavy bag', 'Grip under the arms, walk backwards keeping your back straight.'],
+    hose_drag: ['Hose or rope with weight', 'Hose over your shoulder, drive forward or pull it hand over hand.'],
+    tire_flip: ['Large tyre', 'Squat low, chest to the tyre, drive up and push it over.'],
+    battle_ropes: ['Battle ropes', 'Half squat, make fast alternating waves with the ropes.'],
+    wall_ball: ['Medicine ball, wall target', 'Squat with the ball at your chest, drive up and throw it to the target.'],
+    ball_slam: ['Slam ball', 'Ball overhead, slam it into the floor as hard as you can.'],
+    box_jump: ['Plyo box', 'Swing your arms, jump onto the box and land softly. Step down.'],
+    power_snatch: ['Barbell', 'Wide grip, pull from the floor and punch the bar overhead in one move.'],
+  });
+  I.leg_curl = ['Lying leg curl machine', 'Curl your heels towards your backside.'];
+
   /* ---- pose maths ---- */
   function lerp(a, b, k) {
     const o = {};
@@ -239,6 +359,8 @@
       case 'grip': return C(h, 2.4, 'fg-grip');
       case 'roller': return C(add(s.leg[1], [1, -1]), 3.6, 'fg-roller');
       case 'sled': { const a = s.foot, d = dir(-50 + 90); return L(add(a, d, -9), add(a, d, 9), 'fg-sled'); }
+      case 'ball': return C([h[0], h[1] - 2], 6.5, 'fg-kb');
+      case 'bag': return `<rect x="${f1(s.sh[0] - 15)}" y="${f1(s.sh[1] - 6)}" width="20" height="10" rx="4" class="fg-kb"/>`;
       case 'wheel': return C([h[0], G - 6], 6, 'fg-wheel') + C([h[0], G - 6], 1.6, 'fg-hub');
       case 'rope': {
         const yTop = Math.min(s.head[1] - 14, 10), down = s.foot[1] > 0 && s.hip[1] < 58;
