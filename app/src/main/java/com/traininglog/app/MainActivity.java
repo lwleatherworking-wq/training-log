@@ -320,8 +320,17 @@ public class MainActivity extends Activity {
                     CalendarContract.Events.ACCOUNT_NAME, CalendarContract.Events.ACCOUNT_TYPE, CalendarContract.Events.CALENDAR_ID};
             try (Cursor c = getContentResolver().query(CalendarContract.Events.CONTENT_URI, cols,
                     CalendarContract.Events.TITLE + " LIKE 'Ironbook:%'", null, CalendarContract.Events.DTSTART)) {
+                java.util.HashSet<Long> shown = new java.util.HashSet<>();
+                long now = System.currentTimeMillis();
+                Uri.Builder ib = CalendarContract.Instances.CONTENT_URI.buildUpon();
+                ContentUris.appendId(ib, now - 7L * 86400000L);
+                ContentUris.appendId(ib, now + 400L * 86400000L);
+                try (Cursor ic = getContentResolver().query(ib.build(), new String[]{CalendarContract.Instances.EVENT_ID}, null, null, null)) {
+                    while (ic != null && ic.moveToNext()) shown.add(ic.getLong(0));
+                } catch (Exception ignored) { }
                 while (c != null && c.moveToNext()) {
                     JSONObject o = new JSONObject();
+                    o.put("shown", shown.contains(c.getLong(0)));
                     o.put("id", c.getLong(0)); o.put("title", c.getString(1)); o.put("start", c.getLong(2));
                     o.put("rrule", c.getString(3) == null ? "" : c.getString(3)); o.put("deleted", c.getInt(4) == 1);
                     o.put("cal", c.getString(5) == null ? "" : c.getString(5)); o.put("account", c.getString(6) == null ? "" : c.getString(6));
@@ -334,6 +343,19 @@ public class MainActivity extends Activity {
                 out.put(o);
             }
             return out.toString();
+        }
+
+        /** Deletes every upcoming "Ironbook:" event (from the start of today), so re-planning never leaves doubles. */
+        @JavascriptInterface
+        public int calendarClearUpcoming() {
+            if (!hasCal()) return -1;
+            java.util.Calendar d = java.util.Calendar.getInstance();
+            d.set(java.util.Calendar.HOUR_OF_DAY, 0); d.set(java.util.Calendar.MINUTE, 0); d.set(java.util.Calendar.SECOND, 0); d.set(java.util.Calendar.MILLISECOND, 0);
+            try {
+                return getContentResolver().delete(CalendarContract.Events.CONTENT_URI,
+                        CalendarContract.Events.TITLE + " LIKE 'Ironbook:%' AND " + CalendarContract.Events.DTSTART + ">=?",
+                        new String[]{String.valueOf(d.getTimeInMillis())});
+            } catch (Exception ex) { return -1; }
         }
 
         /** Deletes events this app created earlier (whole repeating series). Returns how many were removed. */

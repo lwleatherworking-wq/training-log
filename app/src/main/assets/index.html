@@ -765,7 +765,7 @@ function planSave(){
   days.forEach((x,i)=>{if(!x.r)return;const r=S.meta.routines.find(r=>r.id===x.r);if(!r)return;
     const d=new Date(st);d.setDate(d.getDate()+((i+1)%7-d.getDay()+7)%7);const [h,m]=x.t.split(':').map(Number);d.setHours(h,m,0,0);
     ev.push({title:'Ironbook: '+r.name,notes:r.items.map(it=>`${ex(it.ex).name} ${it.sets}${it.reps?'×'+it.reps:' sets'}`).join('\n')+(r.note?'\n\n'+r.note:''),start:d.getTime(),mins:pl.mins,weeks:pl.weeks,remind:pl.remind})});
-  const old=S.meta.plan&&S.meta.plan.ids||[];if(old.length)nat('calendarRemove',JSON.stringify(old));
+  const old=S.meta.plan&&S.meta.plan.ids||[];if(old.length)nat('calendarRemove',JSON.stringify(old));nat('calendarClearUpcoming');
   let res=nat('calendarAdd',cal,JSON.stringify(ev));try{res=JSON.parse(res||'{}')}catch(e){res={}}
   if(Array.isArray(res))res={ids:res,errors:[]};
   const got=res.ids||[],errs=res.errors||[];
@@ -785,14 +785,14 @@ function calCheck(){
   const ver=window.AndroidBridge.getVersionCode?'1.'+AndroidBridge.getVersionCode():'?';
   const lines=[`App version ${ver}`,`Ironbook saved ${mine.length} event id${mine.length===1?'':'s'}: ${mine.join(', ')||'none'}`,`Chosen calendar id: ${S.meta.planCal||'none'}`,'',
    `Found ${live.length} Ironbook event${live.length===1?'':'s'} in the phone's calendar:`,
-   ...live.map(r=>`• ${r.title.replace('Ironbook: ','')} · ${dfmt(r.start,{weekday:'short',day:'numeric',month:'short'})} ${new Date(r.start).toTimeString().slice(0,5)} · ${r.rrule||'once'} · in "${r.cal}" (${r.account}, ${r.type}) id ${r.id}`),
+   ...live.map(r=>`• ${r.title.replace('Ironbook: ','')} · ${dfmt(r.start,{weekday:'short',day:'numeric',month:'short'})} ${new Date(r.start).toTimeString().slice(0,5)} · ${r.rrule||'once'} · in "${r.cal}" id ${r.id}${r.shown===undefined?'':r.shown?' · shows in calendar':' · NOT SHOWING in calendar'}`),
    ...rows.filter(r=>r.deleted).map(r=>`• deleted: ${r.title} id ${r.id}`),
    gone.length?`\nMissing ids: ${gone.join(', ')}`:'',err?`\nError: ${err.error}`:''];
   sheet(`<div class="shead"><h2>Calendar check</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div>
   <p class="small muted" style="margin:0">Take a screenshot of this and send it to Claude.</p><pre class="errbox" style="max-height:none">${esc(lines.join('\n'))}</pre>
   <div class="row end" style="margin-top:14px"><button class="btn primary" data-a="close">OK</button></div>`);
 }
-function planClear(){const pl=S.meta.plan;if(pl&&pl.ids)nat('calendarRemove',JSON.stringify(pl.ids));delete S.meta.plan;save(1);close();render();toast('Removed from your calendar')}
+function planClear(){const pl=S.meta.plan;if(pl&&pl.ids)nat('calendarRemove',JSON.stringify(pl.ids));nat('calendarClearUpcoming');delete S.meta.plan;save(1);close();render();toast('Removed from your calendar')}
 /* ---------- routines ---------- */
 let openR=null;
 function routineList(manage){
