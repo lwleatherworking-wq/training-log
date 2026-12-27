@@ -126,16 +126,14 @@ textarea{min-height:84px;resize:vertical}
 .badge{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--soft);white-space:nowrap}.badge.met{background:color-mix(in srgb,var(--grn) 16%,transparent);color:light-dark(#1f7a52,#5fd39c)}
 .fig.sm{min-height:160px}[data-tt][hidden]{display:none}
 .bk{border-left:0}.bk p{margin:4px 0 12px;color:var(--mut);font-size:14px}
-.rl{padding:0 6px}
-.rr{scroll-margin:80px 0 96px}
-.rr+.rr{border-top:1px solid var(--line)}
-.rrh{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:14px 8px;min-height:56px;cursor:pointer;border-radius:12px}
-.rrh:active{transform:none;background:var(--soft)}
-.rrn{flex:1;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;line-height:1.1}
-.rrm{font-size:12.5px;color:var(--mut);white-space:nowrap}
-.rrh svg{width:22px;height:22px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s;flex:none}
-.rr.open .rrh svg{transform:rotate(180deg)}
-.rrb{padding:0 8px 14px;animation:rise .2s ease-out}
+.rtg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;grid-auto-flow:dense}
+.rt{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:4px;min-height:62px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);text-align:left;cursor:pointer;color:inherit}
+.rt:active{transform:scale(.98)}
+.rt.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.rt.on .rtm{color:inherit;opacity:.7}
+.rtn{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:16.5px;line-height:1.05}
+.rtm{font-size:11.5px;color:var(--mut)}
+.rtd{grid-column:1/-1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;animation:rise .2s ease-out;scroll-margin:80px 0 96px}
 .rri{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:14.5px}
 .rri .fth{width:36px;height:30px;border-radius:8px}.rri span{flex:1;min-width:0}.rri b{font-weight:600;white-space:nowrap;color:var(--mut);font-size:13.5px}
 .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -706,12 +704,13 @@ function shareWorkout(w){
 /* ---------- routines ---------- */
 let openR=null;
 function routineList(manage){
-  return `<div class="list rl">${S.meta.routines.map(r=>{const op=openR===r.id,n=r.items.reduce((t,x)=>t+x.sets,0);
-    return `<div class="rr${op?' open':''}"><button class="rrh" data-a="rtog" data-id="${r.id}" aria-expanded="${op}"><span class="rrn">${esc(r.name)}</span><span class="rrm">${r.items.length} exercise${r.items.length===1?'':'s'} · ${n} sets</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></button>
-    ${op?`<div class="rrb">${r.items.map(x=>`<div class="rri">${thumb(x.ex)}<span>${esc(ex(x.ex).name)}</span><b>${x.sets}${x.reps?' × '+x.reps:' sets'}</b></div>`).join('')}
+  const R=S.meta.routines,o=R.find(r=>r.id===openR);
+  return `<div class="rtg">${R.map(r=>{const op=r===o,n=r.items.reduce((t,x)=>t+x.sets,0);
+    return `<button class="rt${op?' on':''}" data-a="rtog" data-id="${r.id}" aria-expanded="${op}"><span class="rtn">${esc(r.name)}</span><span class="rtm">${r.items.length} ex · ${n} sets</span></button>${op?`<div class="rtd">${r.items.map(x=>`<div class="rri">${thumb(x.ex)}<span>${esc(ex(x.ex).name)}</span><b>${x.sets}${x.reps?' × '+x.reps:' sets'}</b></div>`).join('')}
     ${r.note?`<p class="small muted" style="margin:8px 0 0">${esc(r.note)}</p>`:''}
-    <div class="row" style="margin-top:12px">${manage?`<button class="btn sm" data-a="editr" data-id="${r.id}">Edit</button><button class="btn sm ghost" data-a="delr" data-id="${r.id}">Delete</button>`:''}<span style="flex:1"></span><button class="btn primary" data-a="startr" data-id="${r.id}">Start workout</button></div></div>`:''}</div>`}).join('')}</div>`;
+    <div class="row" style="margin-top:12px">${manage?`<button class="btn sm" data-a="editr" data-id="${r.id}">Edit</button><button class="btn sm ghost" data-a="delr" data-id="${r.id}">Delete</button>`:''}<span style="flex:1"></span><button class="btn primary" data-a="startr" data-id="${r.id}">Start workout</button></div></div>`:''}`}).join('')}</div>`;
 }
+
 const FIVE=[['5×5 Compound',[['squat',5,5],['bench',5,5],['row',5,5],['ohp',5,5],['deadlift',5,5]],'Add 2.5 kg next session when you complete every set of 5 (5 kg on deadlift). Many people deadlift just 1 set of 5: tap Edit to change it.']];
 const mkR=([n,its,note])=>({id:uid(),name:n,items:its.map(([e,s,r])=>r?{ex:e,sets:s,reps:r}:{ex:e,sets:s}),...(note?{note}:{})});
 const DEFAULTS=[
@@ -846,7 +845,7 @@ document.addEventListener('click',ev=>{
   case 'savesm':{const s=a.items[smc.i].sets[smc.j];if(smc.rpe==='')delete s.rpe;else s.rpe=smc.rpe;const nt=$('#snote').value.trim();if(nt)s.note=nt;else delete s.note;save();close();render();break}
   case 'delset2':a.items[smc.i].sets.splice(smc.j,1);save();close();render();break;
   case 'exmenu':exMenu(i);break;
-  case 'rtog':openR=openR===b.dataset.id?null:b.dataset.id;render();if(openR)requestAnimationFrame(()=>document.querySelector('.rr.open')?.scrollIntoView({block:'nearest',behavior:'smooth'}));break;
+  case 'rtog':openR=openR===b.dataset.id?null:b.dataset.id;render();if(openR)requestAnimationFrame(()=>document.querySelector('.rtd')?.scrollIntoView({block:'nearest',behavior:'smooth'}));break;
   case 'expand':a.items[i].open=true;render();break;
   case 'collapse':delete a.items[i].open;render();break;
   case 'warmup':warmups(i);break;
