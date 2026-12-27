@@ -8,6 +8,8 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
+import android.content.ContentUris;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -17,6 +19,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.CalendarContract;
 import android.provider.DocumentsContract;
 import android.util.Base64;
 import android.view.WindowManager;
@@ -33,12 +36,14 @@ import android.widget.Toast;
 import androidx.core.content.FileProvider;
 import androidx.webkit.WebViewAssetLoader;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.TimeZone;
 
 /**
  * Hosts the Ironbook app. The whole app (HTML, fonts) is bundled inside the APK
@@ -49,6 +54,7 @@ import java.nio.charset.StandardCharsets;
  *  - a rest-timer countdown notification, and an alert when rest ends while the app is in the background
  *  - sharing a workout summary picture
  *  - saving backups, including automatic backups to a folder the user picks
+ *  - putting planned workouts into the phone's calendar as repeating events
  */
 public class MainActivity extends Activity {
 
@@ -58,6 +64,7 @@ public class MainActivity extends Activity {
     private static final int REQ_SAVE_FILE = 2;
     private static final int REQ_TREE = 3;
     private static final int REQ_NOTIFY = 7;
+    private static final int REQ_CAL = 8;
 
     private static final String CH_COUNT = "rest_countdown";
     private static final String CH_DONE = "rest_done";
@@ -232,6 +239,111 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> js("window.__backupDone&&window.__backupDone(" + ok + ",'auto')"));
             }).start();
         }
+
+        /** Asks for calendar access if needed, then calls window.__calReady(ok, calendarsJson). */
+        @JavascriptInterface
+        public void calendars() {
+            runOnUiThread(() -> {
+                if (hasCal()) sendCalendars();
+                else requestPermissions(new String[]{Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR}, REQ_CAL);
+            });
+        }
+
+        /** Adds repeating events. Each: {title, notes, start(ms), mins, weeks, remind}. Returns JSON array of new event ids, or "" on failure. */
+        @JavascriptInterface
+        public String calendarAdd(long calId, String json) {
+            if (!hasCal()) return "";
+            JSONArray ids = new JSONArray();
+            try {
+                JSONArray a = new JSONArray(json);
+                ContentResolver cr = getContentResolver();
+                for (int i = 0; i < a.length(); i++) {
+                    JSONObject e = a.getJSONObject(i);
+                    ContentValues v = new ContentValues();
+                    v.put(CalendarContract.Events.CALENDAR_ID, calId);
+                    v.put(CalendarContract.Events.TITLE, e.getString("title"));
+                    v.put(CalendarContract.Events.DESCRIPTION, e.optString("notes"));
+                    v.put(CalendarContract.Events.DTSTART, e.getLong("start"));
+                    v.put(CalendarContract.Events.DURATION, "P" + (e.getInt("mins") * 60) + "S");
+                    v.put(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().getID());
+                    int weeks = e.optInt("weeks", 1);
+                    if (weeks > 1) v.put(CalendarContract.Events.RRULE, "FREQ=WEEKLY;COUNT=" + weeks);
+                    int remind = e.optInt("remind", -1);
+                    v.put(CalendarContract.Events.HAS_ALARM, remind >= 0 ? 1 : 0);
+                    Uri u = cr.insert(CalendarContract.Events.CONTENT_URI, v);
+                    if (u == null) continue;
+                    long id = ContentUris.parseId(u);
+                    ids.put(id);
+                    if (remind >= 0) {
+                        ContentValues r = new ContentValues();
+                        r.put(CalendarContract.Reminders.EVENT_ID, id);
+                        r.put(CalendarContract.Reminders.MINUTES, remind);
+                        r.put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT);
+                        cr.insert(CalendarContract.Reminders.CONTENT_URI, r);
+                    }
+                }
+            } catch (Exception ex) {
+                return ids.length() > 0 ? ids.toString() : "";
+            }
+            return ids.toString();
+        }
+
+        /** Deletes events this app created earlier (whole repeating series). Returns how many were removed. */
+        @JavascriptInterface
+        public int calendarRemove(String json) {
+            if (!hasCal()) return -1;
+            int n = 0;
+            try {
+                JSONArray a = new JSONArray(json);
+                for (int i = 0; i < a.length(); i++)
+                    n += getContentResolver().delete(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, a.getLong(i)), null, null);
+            } catch (Exception ignored) { }
+            return n;
+        }
+
+        @JavascriptInterface
+        public void openCalendar(long when) {
+            runOnUiThread(() -> {
+                Uri.Builder b = CalendarContract.CONTENT_URI.buildUpon().appendPath("time");
+                ContentUris.appendId(b, when);
+                try { startActivity(new Intent(Intent.ACTION_VIEW).setData(b.build())); }
+                catch (ActivityNotFoundException ignored) { }
+            });
+        }
+    }
+
+    /* ---------------- calendar ---------------- */
+
+    private boolean hasCal() {
+        return checkSelfPermission(Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
+                && checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void sendCalendars() {
+        JSONArray out = new JSONArray();
+        String[] cols = {CalendarContract.Calendars._ID, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
+                CalendarContract.Calendars.ACCOUNT_NAME, CalendarContract.Calendars.IS_PRIMARY};
+        String sel = CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL + ">=" + CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR
+                + " AND " + CalendarContract.Calendars.VISIBLE + "=1";
+        try (Cursor c = getContentResolver().query(CalendarContract.Calendars.CONTENT_URI, cols, sel, null, null)) {
+            while (c != null && c.moveToNext()) {
+                JSONObject o = new JSONObject();
+                o.put("id", c.getLong(0));
+                o.put("name", c.getString(1) == null ? "" : c.getString(1));
+                o.put("account", c.getString(2) == null ? "" : c.getString(2));
+                o.put("primary", c.getInt(3) == 1);
+                out.put(o);
+            }
+        } catch (Exception ignored) { }
+        js("window.__calReady&&window.__calReady(true," + JSONObject.quote(out.toString()) + ")");
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        if (code != REQ_CAL) return;
+        if (hasCal()) sendCalendars();
+        else js("window.__calReady&&window.__calReady(false,'[]')");
     }
 
     /* ---------------- rest timer ---------------- */

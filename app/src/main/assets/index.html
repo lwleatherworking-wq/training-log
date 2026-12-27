@@ -77,7 +77,7 @@ main.enter>*{animation:rise .28s ease-out both}
 .btn.sm{min-height:38px;padding:0 14px;font-size:14px;border-radius:12px}
 .ib{width:40px;height:40px;border-radius:12px;border:0;background:transparent;cursor:pointer;font-size:17px;color:var(--mut)}
 .ib:hover{background:var(--soft)}
-input[type=text],input[type=search],input[type=date],select,textarea{width:100%;min-height:48px;font-size:16px;padding:10px 14px;border:1.5px solid transparent;border-radius:14px;background:var(--field);transition:border-color .15s,background-color .15s}
+input[type=text],input[type=search],input[type=date],input[type=time],select,textarea{width:100%;min-height:48px;font-size:16px;padding:10px 14px;border:1.5px solid transparent;border-radius:14px;background:var(--field);transition:border-color .15s,background-color .15s}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--mut);background:var(--card)}
 input[type=search]{padding-left:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f96a3' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:14px 50%;background-size:19px}
 textarea{min-height:84px;resize:vertical}
@@ -126,6 +126,15 @@ textarea{min-height:84px;resize:vertical}
 .badge{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--soft);white-space:nowrap}.badge.met{background:color-mix(in srgb,var(--grn) 16%,transparent);color:light-dark(#1f7a52,#5fd39c)}
 .fig.sm{min-height:160px}[data-tt][hidden]{display:none}
 .bk{border-left:0}.bk p{margin:4px 0 12px;color:var(--mut);font-size:14px}
+.ico{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:5px}
+.lnk{border:0;background:none;color:var(--acc);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:4px 0;text-transform:none;letter-spacing:0}
+.sect.row{display:flex;align-items:center}
+.plantoday{border-left:3px solid var(--acc)}
+.pds{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pd{font-size:13px;background:var(--soft);border-radius:8px;padding:4px 8px}.pd b{color:var(--mut);font-weight:600;margin-right:3px}
+.pgrid{display:grid;grid-template-columns:40px 1fr 116px;gap:6px 8px;align-items:center}
+.pl{font-weight:600;font-size:14px}
+.pgrid select,.pgrid input{min-height:42px;padding:8px 10px;font-size:15px}
+.pform{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.pform label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mut);font-weight:600}.pform .wide{grid-column:1/-1}
 .rtg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;grid-auto-flow:dense}
 .rt{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:4px;min-height:62px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);text-align:left;cursor:pointer;color:inherit}
 .rt:active{transform:scale(.98)}
@@ -480,7 +489,7 @@ function vIdle(){
   <div class="hstats"><div><span class="num">${wk.length}</span><small>This week</small></div><div><span class="num">${big(toU(wk.reduce((a,w)=>a+vol(w),0)))}</span><small>${U()} lifted</small></div><div><span class="num">${weekStreak()}</span><small>Week streak</small></div></div>
   <button class="btn big" data-a="start" style="margin-top:18px">Start an empty workout</button></div>
   ${backupNudge()}
-  ${S.meta.routines.length?`<div class="sect">Start from a routine</div>${routineList(false)}`:`<p class="muted">Tip: save your regular sessions in <a href="#routines">Routines</a> to start them in one tap.</p>`}
+  ${todayPlan()}${S.meta.routines.length?`<div class="sect row"><span style="flex:1">Start from a routine</span><button class="lnk" data-a="plan">${CAL_ICON}Plan in calendar</button></div>${routineList(false)}`:`<p class="muted">Tip: save your regular sessions in <a href="#routines">Routines</a> to start them in one tap.</p>`}
   ${last?`<div class="card hl"><span class="small muted">Last workout · ${dfmt(last.start)}</span><h3>${esc(last.name)}</h3><p class="small muted" style="margin:4px 0 10px">${fmtLen(last.end-last.start)} · ${nSets(last)} set${nSets(last)===1?'':'s'} · ${big(toU(vol(last)))} ${U()}</p><p style="margin:0 0 10px">${esc(last.items.map(i=>i.sets.length+' × '+ex(i.ex).name).join(' · '))}</p><button class="btn sm" data-a="repeat" data-id="${last.id}">Repeat this workout</button></div>`:''}
   ${toolsCard()}
   </div>`;
@@ -701,6 +710,67 @@ function shareWorkout(w){
   fl.then(go,go);
 }
 
+
+/* ---------- calendar planner ---------- */
+const CAL_ICON='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>';
+const WD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const WEEKS=[[1,'1 week'],[2,'2 weeks'],[4,'1 month'],[6,'6 weeks'],[8,'2 months'],[13,'3 months'],[17,'4 months'],[26,'6 months'],[52,'1 year']];
+let cals=null;
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const pday=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+function nextMonday(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+((8-d.getDay())%7||7));return d}
+function planEnd(pl){const e=pday(pl.start);e.setDate(e.getDate()+pl.weeks*7);return e}
+function planFor(date){const pl=S.meta.plan;if(!pl)return null;const d=new Date(date);d.setHours(0,0,0,0);
+  if(d<pday(pl.start)||d>=planEnd(pl))return null;const x=pl.days[(d.getDay()+6)%7];if(!x||!x.r)return null;
+  const r=S.meta.routines.find(r=>r.id===x.r);return r?{r,t:x.t}:null}
+function todayPlan(){const p=planFor(Date.now());if(!p||(S.workouts[0]&&new Date(S.workouts[0].start).toDateString()===new Date().toDateString()))return '';
+  return `<div class="card plantoday"><span class="small muted">${CAL_ICON}Planned for today${p.t?' · '+p.t:''}</span><div class="row" style="margin-top:4px"><h3 style="flex:1;margin:0">${esc(p.r.name)}</h3><button class="btn primary sm" data-a="startr" data-id="${p.r.id}">Start</button></div></div>`}
+function planCard(){const pl=S.meta.plan;if(!pl||planEnd(pl)<new Date())return '';
+  const days=pl.days.map((x,i)=>{const r=x.r&&S.meta.routines.find(r=>r.id===x.r);return r?`<span class="pd"><b>${WD[i]}</b> ${esc(r.name)}</span>`:''}).join('');
+  return `<div class="card"><div class="row"><span class="small muted" style="flex:1">${CAL_ICON}In your calendar until ${dfmt(planEnd(pl)-864e5,{day:'numeric',month:'short'})}</span><button class="lnk" data-a="plan">Change</button></div><div class="pds">${days}</div></div>`}
+function planSheet(){
+  const pl=S.meta.plan, d=pl&&planEnd(pl)>=new Date()?pl:{days:WD.map(()=>({r:'',t:'18:00'})),start:ymd(nextMonday()),weeks:4,mins:60,remind:30};
+  const can=!!(window.AndroidBridge&&AndroidBridge.calendarAdd);
+  const opts=v=>`<option value="">Rest</option>${S.meta.routines.map(r=>`<option value="${r.id}"${r.id===v?' selected':''}>${esc(r.name)}</option>`).join('')}`;
+  sheet(`<div class="shead"><h2>Plan in calendar</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div>
+  <p class="small muted" style="margin:0 0 12px">Pick a routine for each day. Ironbook adds them to your phone's calendar as repeating events with a reminder.</p>
+  <div class="pgrid">${d.days.map((x,i)=>`<label class="pl">${WD[i]}</label><select id="pr${i}" class="inp">${opts(x.r)}</select><input id="pt${i}" class="inp" type="time" value="${x.t||'18:00'}">`).join('')}</div>
+  <div class="pform">
+   <label>Starting<input id="pstart" class="inp" type="date" value="${d.start}"></label>
+   <label>For<select id="pweeks" class="inp">${WEEKS.map(([n,l])=>`<option value="${n}"${n==d.weeks?' selected':''}>${l}</option>`).join('')}</select></label>
+   <label>Each session<select id="pmins" class="inp">${[30,45,60,75,90,120].map(n=>`<option value="${n}"${n==d.mins?' selected':''}>${n} min</option>`).join('')}</select></label>
+   <label>Reminder<select id="prem" class="inp">${[[-1,'None'],[0,'At start'],[15,'15 min before'],[30,'30 min before'],[60,'1 hour before'],[120,'2 hours before']].map(([n,l])=>`<option value="${n}"${n==d.remind?' selected':''}>${l}</option>`).join('')}</select></label>
+   ${can?`<label class="wide">Calendar<select id="pcal" class="inp">${cals?cals.map(c=>`<option value="${c.id}"${c.id==S.meta.planCal?' selected':''}>${esc(c.name)}${c.account&&c.account!==c.name?' · '+esc(c.account):''}</option>`).join(''):'<option>Waiting for permission…</option>'}</select></label>`:''}
+  </div>
+  ${pl&&pl.ids&&pl.ids.length?`<p class="small muted" style="margin:12px 0 0">This replaces the workouts Ironbook put in your calendar before.</p>`:''}
+  ${can?'':`<p class="small muted" style="margin:12px 0 0">Adding to your calendar works in the Ironbook app on your phone.</p>`}
+  <div class="row" style="margin-top:16px">${pl&&pl.ids&&pl.ids.length?`<button class="btn ghost" data-a="planclear">Remove from calendar</button>`:''}<span style="flex:1"></span><button class="btn primary" data-a="plansave">Add to calendar</button></div>`);
+  if(can&&!cals)nat('calendars');
+}
+window.__calReady=(ok,list)=>{
+  if(!ok){toast('Ironbook needs calendar access to add workouts',true);return}
+  cals=JSON.parse(list);const sel=$('#pcal');if(!sel)return;
+  if(!cals.length){sel.innerHTML='<option>No calendar found</option>';return}
+  const pick=S.meta.planCal&&cals.some(c=>c.id==S.meta.planCal)?S.meta.planCal:(cals.find(c=>c.primary)||cals[0]).id;
+  sel.innerHTML=cals.map(c=>`<option value="${c.id}"${c.id==pick?' selected':''}>${esc(c.name)}${c.account&&c.account!==c.name?' · '+esc(c.account):''}</option>`).join('');
+};
+function planSave(){
+  const days=WD.map((_,i)=>({r:$('#pr'+i).value,t:$('#pt'+i).value||'18:00'}));
+  if(!days.some(x=>x.r)){toast('Pick a routine for at least one day',true);return}
+  const pl={days,start:$('#pstart').value||ymd(new Date()),weeks:+$('#pweeks').value,mins:+$('#pmins').value,remind:+$('#prem').value};
+  if(!(window.AndroidBridge&&AndroidBridge.calendarAdd)){toast('Adding to your calendar works in the Ironbook app on your phone',true);return}
+  const cal=$('#pcal')&&+$('#pcal').value;if(!cal){toast(cals?'No calendar to add to':'Allow calendar access first',true);if(!cals)nat('calendars');return}
+  const st=pday(pl.start),ev=[];
+  days.forEach((x,i)=>{if(!x.r)return;const r=S.meta.routines.find(r=>r.id===x.r);if(!r)return;
+    const d=new Date(st);d.setDate(d.getDate()+((i+1)%7-d.getDay()+7)%7);const [h,m]=x.t.split(':').map(Number);d.setHours(h,m,0,0);
+    ev.push({title:'Ironbook: '+r.name,notes:r.items.map(it=>`${ex(it.ex).name} ${it.sets}${it.reps?'×'+it.reps:' sets'}`).join('\n')+(r.note?'\n\n'+r.note:''),start:d.getTime(),mins:pl.mins,weeks:pl.weeks,remind:pl.remind})});
+  const old=S.meta.plan&&S.meta.plan.ids||[];if(old.length)nat('calendarRemove',JSON.stringify(old));
+  const res=nat('calendarAdd',cal,JSON.stringify(ev));
+  if(!res){toast('Couldn\'t add to the calendar',true);return}
+  pl.ids=JSON.parse(res);S.meta.plan=pl;S.meta.planCal=cal;save(1);close();render();
+  const n=ev.length*pl.weeks;toast(`Added ${n} workout${n===1?'':'s'} to your calendar`);
+}
+function planClear(){const pl=S.meta.plan;if(pl&&pl.ids)nat('calendarRemove',JSON.stringify(pl.ids));delete S.meta.plan;save(1);close();render();toast('Removed from your calendar')}
 /* ---------- routines ---------- */
 let openR=null;
 function routineList(manage){
@@ -729,7 +799,8 @@ const SPLITS=[
 const STARTERS=[...DEFAULTS,...SPLITS,['Full body',[['squat',3],['bench',3],['row',3],['ohp',2],['plank',3]]]];
 function vRoutines(){
   const R=S.meta.routines;
-  return `<div class="stack"><div class="row"><h2 style="flex:1">Routines</h2><button class="btn sm primary" data-a="newr">+ New routine</button></div>
+  return `<div class="stack"><div class="row"><h2 style="flex:1">Routines</h2><button class="btn sm" data-a="plan">${CAL_ICON}Plan</button><button class="btn sm primary" data-a="newr">+ New routine</button></div>
+  ${planCard()}
   ${R.length?routineList(true):`<div class="empty">A routine is a saved list of exercises and sets you can start in one tap.<br><br><button class="btn" data-a="starters">Add Push / Pull / Legs / Compound Day / Full body starters</button></div>`}</div>`;
 }
 let draft=null;
@@ -845,6 +916,9 @@ document.addEventListener('click',ev=>{
   case 'savesm':{const s=a.items[smc.i].sets[smc.j];if(smc.rpe==='')delete s.rpe;else s.rpe=smc.rpe;const nt=$('#snote').value.trim();if(nt)s.note=nt;else delete s.note;save();close();render();break}
   case 'delset2':a.items[smc.i].sets.splice(smc.j,1);save();close();render();break;
   case 'exmenu':exMenu(i);break;
+  case 'plan':planSheet();break;
+  case 'plansave':planSave();break;
+  case 'planclear':confirmBox('Remove these workouts from your calendar?','Remove',planClear);break;
   case 'rtog':openR=openR===b.dataset.id?null:b.dataset.id;render();if(openR)requestAnimationFrame(()=>document.querySelector('.rtd')?.scrollIntoView({block:'nearest',behavior:'smooth'}));break;
   case 'expand':a.items[i].open=true;render();break;
   case 'collapse':delete a.items[i].open;render();break;
