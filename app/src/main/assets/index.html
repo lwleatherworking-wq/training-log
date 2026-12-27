@@ -358,7 +358,6 @@ function vWorkout(){
   const a=S.active;
   return `<div class="stack">
   <div class="acthead"><input type="text" class="wname" data-f="name" value="${esc(a.name)}" aria-label="Workout name"><span class="clock" id="clock">0:00</span></div>
-  <div class="barfig"><svg id="bar" viewBox="0 0 600 140" role="img" aria-label="Barbell loaded with plates"></svg><p id="plates" class="muted"></p></div>
   ${a.items.map(exBlock).join('')||'<div class="empty">No exercises yet. Add your first one below.</div>'}
   <button class="btn big" data-a="pick">+ Add exercise</button>
   <label class="lbl">Notes<textarea data-f="notes" placeholder="How did it feel?">${esc(a.notes||'')}</textarea></label>
@@ -410,11 +409,9 @@ function setMenu(i,j){const it=S.active.items[i],s=it.sets[j];smc={i,j,rpe:s.rpe
   <div class="row" style="margin-top:18px"><button class="btn ghost" data-a="delset2" style="color:var(--red)">Delete set</button><span style="flex:1"></span><button class="btn primary" data-a="savesm">Save</button></div>`)}
 let toolTab='plates',bkHide=false;
 function toolsCard(){
-  return `<div class="card"><div class="row" style="justify-content:space-between"><h3>Tools</h3><div class="chips">${[['plates','Plates'],['orm','1-rep max']].map(([k,l])=>`<button class="chip" data-a="tool" data-t="${k}" aria-pressed="${toolTab===k}">${l}</button>`).join('')}</div></div>
-  ${toolTab==='plates'?`<div class="row" style="margin:8px 0"><label class="lbl" style="flex:1">Total weight (${U()})<input type="text" inputmode="decimal" id="pcalc" placeholder="e.g. ${U()==='kg'?100:225}"></label></div>
-  <div class="barfig"><svg id="bar" viewBox="0 0 600 140" role="img" aria-label="Barbell loaded with plates"></svg><p id="plates" class="muted"></p></div>`
-  :`<div class="row" style="margin:8px 0;flex-wrap:nowrap"><label class="lbl" style="flex:1">Weight (${U()})<input type="text" inputmode="decimal" id="ormw" placeholder="e.g. ${U()==='kg'?100:225}"></label><label class="lbl" style="flex:1">Reps<input type="text" inputmode="numeric" id="ormr" placeholder="e.g. 5"></label></div>
-  <div id="ormout"><p class="muted small" style="margin:4px 0 0">Enter a set you've done to estimate your 1-rep max and the weights for common training percentages.</p></div>`}</div>`;
+  return `<div class="card"><h3>1-rep max calculator</h3>
+  <div class="row" style="margin:10px 0 8px;flex-wrap:nowrap"><label class="lbl" style="flex:1">Weight (${U()})<input type="text" inputmode="decimal" id="ormw" placeholder="e.g. ${U()==='kg'?100:225}"></label><label class="lbl" style="flex:1">Reps<input type="text" inputmode="numeric" id="ormr" placeholder="e.g. 5"></label></div>
+  <div id="ormout"><p class="muted small" style="margin:4px 0 0">Enter a set you've done to estimate your 1-rep max and the weights for common training percentages.</p></div></div>`;
 }
 function ormCalc(){const out=$('#ormout');if(!out)return;
   const w=parseFloat(($('#ormw').value||'').replace(',','.')),r=parseInt($('#ormr').value,10);
