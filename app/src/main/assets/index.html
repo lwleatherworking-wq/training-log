@@ -147,7 +147,13 @@ textarea{min-height:84px;resize:vertical}
 .barfig svg{display:block;width:100%;height:auto;max-height:140px}
 .barfig p{margin:4px 0 0;font-size:14px;text-align:center}
 .exb{border-radius:20px;overflow:hidden;background:var(--card);box-shadow:var(--shadow)}
-.exh{display:flex;align-items:center;gap:8px;padding:12px 8px 6px 12px}
+.exh{display:flex;align-items:center;gap:8px;padding:12px 8px 6px 4px}
+.drag{flex:none;width:30px;height:46px;border:0;background:none;color:var(--mut);cursor:grab;touch-action:none;display:grid;place-items:center;border-radius:10px;padding:0}
+.drag svg{width:10px;height:18px;fill:currentColor}.drag:active{transform:none;background:var(--soft)}
+.reordering .exb>:not(.exh),.reordering .exb .exh .ib{display:none}.reordering .exb{transition:transform .18s ease}.reordering .exb .exh{padding-bottom:12px}
+.reordering .exb.dragging{transition:none;z-index:6;box-shadow:var(--lift),0 0 0 2px var(--acc);cursor:grabbing}
+.reordering>*:not(.exb){opacity:.35;pointer-events:none}
+body.dragmode{user-select:none;-webkit-user-select:none}
 .exh .nm{flex:1;text-align:left;border:0;background:none;cursor:pointer;padding:4px 0;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:22px;color:var(--ink);line-height:1.1}
 .exh .nm small{display:block;font-family:Inter,sans-serif;font-weight:500;font-size:12.5px;color:var(--mut);margin-top:2px;line-height:1.35}
 .set,.seth{display:grid;gap:7px;align-items:center;padding:4px 12px}
@@ -372,7 +378,7 @@ function exBlock(it,i){
     const note=[s.rpe?`Effort ${s.rpe}/10`:'',s.note||''].filter(Boolean).join(' · ');
     return `<div class="set k-${k}${s.done?' done':''}${isW?' wu':''}" data-i="${i}" data-j="${j}"><span class="n">${isW?'W':n+1}</span><span class="pv">${isW?'Warm-up':prev[n]?esc(fmtSet(k,prev[n])):'—'}</span>${inputs}<button class="tick" data-a="tick" aria-label="Mark set done">✓</button><button class="x" data-a="setmenu" aria-label="Set options">⋯</button></div>${note?`<div class="snote">${esc(note)}</div>`:''}`}).join('');
   const showSg=sg&&!it.sets.some(s=>!s.wu&&s.w!=null);
-  return `<div class="exb${ss?' ss':''}${from?' ss-cont':''}"><div class="exh">${thumb(it.ex)}<button class="nm" data-a="exinfo" data-id="${esc(it.ex)}">${esc(e.name)}<small>${ss?'Superset · ':''}${esc(e.muscle)}${prev.length?' · last: '+esc(prev.map(s=>fmtSet(k,s)).slice(0,3).join(', ')):''}</small></button>
+  return `<div class="exb${ss?' ss':''}${from?' ss-cont':''}" data-ix="${i}"><div class="exh"><button class="drag" data-drag="${i}" aria-label="Drag to reorder ${esc(e.name)}"><svg viewBox="0 0 12 20" aria-hidden="true"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></button>${thumb(it.ex)}<button class="nm" data-a="exinfo" data-id="${esc(it.ex)}">${esc(e.name)}<small>${ss?'Superset · ':''}${esc(e.muscle)}${prev.length?' · last: '+esc(prev.map(s=>fmtSet(k,s)).slice(0,3).join(', ')):''}</small></button>
   <button class="ib" data-a="exmenu" data-i="${i}" aria-label="Exercise options">⋯</button></div>
   ${showSg?`<div class="sgw"><span class="sg${sg.up?' up':sg.down?' down':''}">${esc(sg.why)}</span></div>`:''}
   <div class="seth k-${k}"><span>Set</span><span>Previous</span>${hdr.map(h=>`<span style="text-align:center">${h}</span>`).join('')}<span></span><span></span></div>
@@ -860,6 +866,34 @@ document.addEventListener('change',ev=>{const t=ev.target;
   if(t.id==='barw')render();
   if(t.id==='impf'&&t.files[0]){t.files[0].text().then(doImport)}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#ov').hidden)close()});
+/* ---------- drag to reorder exercises ---------- */
+document.addEventListener('pointerdown',e=>{
+  const hnd=e.target.closest('.drag');if(!hnd||!S.active||e.button>0)return;
+  e.preventDefault();const from=+hnd.dataset.drag,view=$('#view');
+  view.querySelector('.stack').classList.add('reordering');document.body.classList.add('dragmode');
+  try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}
+  const blocks=[...view.querySelectorAll('.exb')],el=blocks[from];
+  let r=el.getBoundingClientRect();window.scrollBy(0,r.top+r.height/2-e.clientY);r=el.getBoundingClientRect();
+  const gap=blocks[1]?blocks[1].getBoundingClientRect().top-blocks[0].getBoundingClientRect().bottom:16;
+  const mids=blocks.map(b=>{const q=b.getBoundingClientRect();return q.top+window.scrollY+q.height/2});
+  const step=r.height+gap,start=e.clientY+window.scrollY;
+  el.classList.add('dragging');try{hnd.setPointerCapture(e.pointerId)}catch(x){}
+  let lastY=e.clientY,to=from,live=true;
+  const place=()=>{const y=lastY+window.scrollY,dy=y-start;el.style.transform=`translateY(${dy}px)`;
+    const c=mids[from]+dy;to=0;mids.forEach((m,j)=>{if(j!==from&&m<c)to++});
+    blocks.forEach((b,j)=>{if(j===from)return;let t=0;if(from<to&&j>from&&j<=to)t=-step;else if(to<from&&j>=to&&j<from)t=step;b.style.transform=t?`translateY(${t}px)`:''})};
+  const tick=()=>{if(!live)return;const edge=110,h=innerHeight;let v=0;if(lastY<edge)v=-Math.ceil((edge-lastY)/9);else if(lastY>h-edge-60)v=Math.ceil((lastY-(h-edge-60))/9);
+    if(v){window.scrollBy(0,v);place()}requestAnimationFrame(tick)};
+  const move=ev=>{lastY=ev.clientY;place()};
+  const end=()=>{live=false;hnd.removeEventListener('pointermove',move);hnd.removeEventListener('pointerup',end);hnd.removeEventListener('pointercancel',end);
+    document.body.classList.remove('dragmode');
+    const a=S.active;if(to!==from){const it=a.items[from];if(from>0&&a.items[from-1].link)delete a.items[from-1].link;delete it.link;a.items.splice(from,1);a.items.splice(to,0,it);save()}
+    render();const nb=$('#view').querySelectorAll('.exb')[to];if(nb)nb.scrollIntoView({block:'center'});
+    if(to!==from)toast(`Moved ${ex(a.items[to].ex).name} to position ${to+1}`)};
+  hnd.addEventListener('pointermove',move);hnd.addEventListener('pointerup',end);hnd.addEventListener('pointercancel',end);
+  requestAnimationFrame(tick);
+});
+
 addEventListener('hashchange',()=>{if(!$('#ov').hidden){draft=null;pickMode='active';close()}readHash();render();window.scrollTo(0,0)});
 addEventListener('pagehide',()=>save(1));
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save(1);if(bkDirty&&Date.now()-bkLast>6e5)autoBackup()}else tickClock()});
