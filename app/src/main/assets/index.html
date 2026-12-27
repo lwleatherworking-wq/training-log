@@ -126,6 +126,18 @@ textarea{min-height:84px;resize:vertical}
 .badge{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--soft);white-space:nowrap}.badge.met{background:color-mix(in srgb,var(--grn) 16%,transparent);color:light-dark(#1f7a52,#5fd39c)}
 .fig.sm{min-height:160px}[data-tt][hidden]{display:none}
 .bk{border-left:0}.bk p{margin:4px 0 12px;color:var(--mut);font-size:14px}
+.rl{padding:0 6px}
+.rr{scroll-margin:80px 0 96px}
+.rr+.rr{border-top:1px solid var(--line)}
+.rrh{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:14px 8px;min-height:56px;cursor:pointer;border-radius:12px}
+.rrh:active{transform:none;background:var(--soft)}
+.rrn{flex:1;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;line-height:1.1}
+.rrm{font-size:12.5px;color:var(--mut);white-space:nowrap}
+.rrh svg{width:22px;height:22px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s;flex:none}
+.rr.open .rrh svg{transform:rotate(180deg)}
+.rrb{padding:0 8px 14px;animation:rise .2s ease-out}
+.rri{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:14.5px}
+.rri .fth{width:36px;height:30px;border-radius:8px}.rri span{flex:1;min-width:0}.rri b{font-weight:600;white-space:nowrap;color:var(--mut);font-size:13.5px}
 .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .rtile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;background:var(--card);border:0;border-radius:18px;padding:12px 12px 13px;box-shadow:var(--shadow);cursor:pointer}
 .rtile b{font-family:"Barlow Condensed",sans-serif;font-size:20px;line-height:1.05;margin-top:4px;padding-right:4px}
@@ -470,7 +482,7 @@ function vIdle(){
   <div class="hstats"><div><span class="num">${wk.length}</span><small>This week</small></div><div><span class="num">${big(toU(wk.reduce((a,w)=>a+vol(w),0)))}</span><small>${U()} lifted</small></div><div><span class="num">${weekStreak()}</span><small>Week streak</small></div></div>
   <button class="btn big" data-a="start" style="margin-top:18px">Start an empty workout</button></div>
   ${backupNudge()}
-  ${S.meta.routines.length?`<div class="sect">Start from a routine</div><div class="rgrid">${S.meta.routines.map(r=>{const n=r.items.reduce((a,x)=>a+x.sets,0);return `<button class="rtile" data-a="startr" data-id="${r.id}" aria-label="Start ${esc(r.name)}"><span class="go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6.5v11l9-5.5z"/></svg></span><span class="rthumbs">${r.items.slice(0,3).map(x=>thumb(x.ex)).join('')}</span><b>${esc(r.name)}</b><small>${r.items.length} exercise${r.items.length===1?'':'s'} · ${n} sets</small></button>`}).join('')}</div>`:`<p class="muted">Tip: save your regular sessions in <a href="#routines">Routines</a> to start them in one tap.</p>`}
+  ${S.meta.routines.length?`<div class="sect">Start from a routine</div>${routineList(false)}`:`<p class="muted">Tip: save your regular sessions in <a href="#routines">Routines</a> to start them in one tap.</p>`}
   ${last?`<div class="card hl"><span class="small muted">Last workout · ${dfmt(last.start)}</span><h3>${esc(last.name)}</h3><p class="small muted" style="margin:4px 0 10px">${fmtLen(last.end-last.start)} · ${nSets(last)} set${nSets(last)===1?'':'s'} · ${big(toU(vol(last)))} ${U()}</p><p style="margin:0 0 10px">${esc(last.items.map(i=>i.sets.length+' × '+ex(i.ex).name).join(' · '))}</p><button class="btn sm" data-a="repeat" data-id="${last.id}">Repeat this workout</button></div>`:''}
   ${toolsCard()}
   </div>`;
@@ -692,6 +704,14 @@ function shareWorkout(w){
 }
 
 /* ---------- routines ---------- */
+let openR=null;
+function routineList(manage){
+  return `<div class="list rl">${S.meta.routines.map(r=>{const op=openR===r.id,n=r.items.reduce((t,x)=>t+x.sets,0);
+    return `<div class="rr${op?' open':''}"><button class="rrh" data-a="rtog" data-id="${r.id}" aria-expanded="${op}"><span class="rrn">${esc(r.name)}</span><span class="rrm">${r.items.length} exercise${r.items.length===1?'':'s'} · ${n} sets</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></button>
+    ${op?`<div class="rrb">${r.items.map(x=>`<div class="rri">${thumb(x.ex)}<span>${esc(ex(x.ex).name)}</span><b>${x.sets}${x.reps?' × '+x.reps:' sets'}</b></div>`).join('')}
+    ${r.note?`<p class="small muted" style="margin:8px 0 0">${esc(r.note)}</p>`:''}
+    <div class="row" style="margin-top:12px">${manage?`<button class="btn sm" data-a="editr" data-id="${r.id}">Edit</button><button class="btn sm ghost" data-a="delr" data-id="${r.id}">Delete</button>`:''}<span style="flex:1"></span><button class="btn primary" data-a="startr" data-id="${r.id}">Start workout</button></div></div>`:''}</div>`}).join('')}</div>`;
+}
 const FIVE=[['5×5 Compound',[['squat',5,5],['bench',5,5],['row',5,5],['ohp',5,5],['deadlift',5,5]],'Add 2.5 kg next session when you complete every set of 5 (5 kg on deadlift). Many people deadlift just 1 set of 5: tap Edit to change it.']];
 const mkR=([n,its,note])=>({id:uid(),name:n,items:its.map(([e,s,r])=>r?{ex:e,sets:s,reps:r}:{ex:e,sets:s}),...(note?{note}:{})});
 const DEFAULTS=[
@@ -711,8 +731,7 @@ const STARTERS=[...DEFAULTS,...SPLITS,['Full body',[['squat',3],['bench',3],['ro
 function vRoutines(){
   const R=S.meta.routines;
   return `<div class="stack"><div class="row"><h2 style="flex:1">Routines</h2><button class="btn sm primary" data-a="newr">+ New routine</button></div>
-  ${R.length?`<div class="rlist">${R.map(r=>`<div class="card rcard"><div class="rthumbs">${r.items.slice(0,4).map(x=>thumb(x.ex)).join('')}</div><h3>${esc(r.name)}</h3><p>${esc(r.items.map(x=>(x.reps?x.sets+'×'+x.reps+' ':x.sets+' × ')+ex(x.ex).name).join(', '))}${r.note?`<br><span class="small">${esc(r.note)}</span>`:''}</p><div class="row"><button class="btn sm primary" data-a="startr" data-id="${r.id}">Start</button><button class="btn sm" data-a="editr" data-id="${r.id}">Edit</button><button class="btn sm ghost" data-a="delr" data-id="${r.id}">Delete</button></div></div>`).join('')}</div>`
-  :`<div class="empty">A routine is a saved list of exercises and sets you can start in one tap.<br><br><button class="btn" data-a="starters">Add Push / Pull / Legs / Compound Day / Full body starters</button></div>`}</div>`;
+  ${R.length?routineList(true):`<div class="empty">A routine is a saved list of exercises and sets you can start in one tap.<br><br><button class="btn" data-a="starters">Add Push / Pull / Legs / Compound Day / Full body starters</button></div>`}</div>`;
 }
 let draft=null;
 function editRoutine(){
@@ -802,7 +821,7 @@ document.addEventListener('click',ev=>{
   const W=id=>S.workouts.find(w=>w.id===id);
   switch(A){
   case 'start':startWorkout([]);break;
-  case 'startr':{const r=S.meta.routines.find(r=>r.id===b.dataset.id);if(r)startWorkout(r.items.map(x=>({ex:x.ex,sets:Array.from({length:x.sets},()=>x.reps?{tr:x.reps}:{})})),r.name);break}
+  case 'startr':openR=null;{const r=S.meta.routines.find(r=>r.id===b.dataset.id);if(r)startWorkout(r.items.map(x=>({ex:x.ex,sets:Array.from({length:x.sets},()=>x.reps?{tr:x.reps}:{})})),r.name);break}
   case 'repeat':{const w=W(b.dataset.id);if(w)startWorkout(w.items.map(it=>({ex:it.ex,sets:it.sets.map(()=>({}))})),w.name);break}
   case 'pick':picker('active');break;
   case 'pickex':if(pickMode==='routine'){draft.items.push({ex:b.dataset.id,sets:3});editRoutine()}else{addToActive(b.dataset.id);close();render();setTimeout(()=>[...document.querySelectorAll('.exb')].pop()?.scrollIntoView({block:'center'}),30)}break;
@@ -827,6 +846,7 @@ document.addEventListener('click',ev=>{
   case 'savesm':{const s=a.items[smc.i].sets[smc.j];if(smc.rpe==='')delete s.rpe;else s.rpe=smc.rpe;const nt=$('#snote').value.trim();if(nt)s.note=nt;else delete s.note;save();close();render();break}
   case 'delset2':a.items[smc.i].sets.splice(smc.j,1);save();close();render();break;
   case 'exmenu':exMenu(i);break;
+  case 'rtog':openR=openR===b.dataset.id?null:b.dataset.id;render();if(openR)requestAnimationFrame(()=>document.querySelector('.rr.open')?.scrollIntoView({block:'nearest',behavior:'smooth'}));break;
   case 'expand':a.items[i].open=true;render();break;
   case 'collapse':delete a.items[i].open;render();break;
   case 'warmup':warmups(i);break;
