@@ -65,6 +65,9 @@ public class MainActivity extends Activity {
     private static final int REQ_TREE = 3;
     private static final int REQ_NOTIFY = 7;
     private static final int REQ_CAL = 8;
+    private static final int REQ_CALINS = 9;
+    private JSONArray calQueue;
+    private int calIdx, calShown;
 
     private static final String CH_COUNT = "rest_countdown";
     private static final String CH_DONE = "rest_done";
@@ -358,6 +361,16 @@ public class MainActivity extends Activity {
             } catch (Exception ex) { return -1; }
         }
 
+        /** Opens each event in the phone's calendar app, pre-filled, one after another. Calls window.__calAppDone(n). */
+        @JavascriptInterface
+        public void calendarAddViaApp(String json) {
+            runOnUiThread(() -> {
+                try { calQueue = new JSONArray(json); } catch (Exception e) { calQueue = new JSONArray(); }
+                calIdx = 0; calShown = 0;
+                nextCalInsert();
+            });
+        }
+
         /** Deletes events this app created earlier (whole repeating series). Returns how many were removed. */
         @JavascriptInterface
         public int calendarRemove(String json) {
@@ -383,6 +396,34 @@ public class MainActivity extends Activity {
     }
 
     /* ---------------- calendar ---------------- */
+
+    private void nextCalInsert() {
+        if (calQueue == null) return;
+        while (calIdx < calQueue.length()) {
+            JSONObject e = calQueue.optJSONObject(calIdx++);
+            if (e == null) continue;
+            long start = e.optLong("start");
+            int mins = Math.max(5, e.optInt("mins", 60));
+            int weeks = Math.max(1, e.optInt("weeks", 1));
+            Intent i = new Intent(Intent.ACTION_INSERT).setData(CalendarContract.Events.CONTENT_URI)
+                    .putExtra(CalendarContract.Events.TITLE, e.optString("title", "Workout"))
+                    .putExtra(CalendarContract.Events.DESCRIPTION, e.optString("notes", ""))
+                    .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
+                    .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, start + mins * 60000L);
+            if (weeks > 1) i.putExtra(CalendarContract.Events.RRULE, "FREQ=WEEKLY;COUNT=" + weeks);
+            try {
+                startActivityForResult(i, REQ_CALINS);
+                calShown++;
+                return;
+            } catch (ActivityNotFoundException ex) {
+                Toast.makeText(this, "No calendar app found", Toast.LENGTH_LONG).show();
+                break;
+            }
+        }
+        int n = calShown;
+        calQueue = null;
+        js("window.__calAppDone&&window.__calAppDone(" + n + ")");
+    }
 
     private boolean hasCal() {
         return checkSelfPermission(Manifest.permission.WRITE_CALENDAR) == PackageManager.PERMISSION_GRANTED
@@ -585,6 +626,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_CALINS) { nextCalInsert(); return; }
         if (requestCode == REQ_OPEN_FILE) {
             if (fileCallback != null) {
                 fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));

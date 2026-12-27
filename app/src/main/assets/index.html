@@ -745,9 +745,11 @@ function planSheet(){
   </div>
   ${pl&&pl.ids&&pl.ids.length?`<p class="small muted" style="margin:12px 0 0">This replaces the workouts Ironbook put in your calendar before.</p>`:''}
   ${can?'':`<p class="small muted" style="margin:12px 0 0">Adding to your calendar works in the Ironbook app on your phone.</p>`}
-  <div class="row" style="margin-top:16px;flex-wrap:wrap">${can?`<button class="btn ghost sm" data-a="calcheck">Check calendar</button>`:''}${pl&&pl.ids&&pl.ids.length?`<button class="btn ghost sm" data-a="planclear">Remove</button>`:''}<span style="flex:1"></span><button class="btn primary" data-a="plansave">Add to calendar</button></div>`);
+  <div class="row" style="margin-top:16px;flex-wrap:wrap">${can?`<button class="btn ghost sm" data-a="calcheck">Check calendar</button>`:''}${pl&&pl.ids&&pl.ids.length?`<button class="btn ghost sm" data-a="planclear">Remove</button>`:''}<span style="flex:1"></span><button class="btn primary" data-a="plansave">Add to calendar</button></div>
+  ${can?`<p class="small muted" style="margin:14px 0 6px">Not showing in Google Calendar or its widget? Add them through the calendar app instead. It opens each workout ready to go, and you tap Save on each one.</p><button class="btn" style="width:100%" data-a="plansaveapp">Add through Google Calendar</button>`:''}`);
   if(can&&!cals)nat('calendars');
 }
+window.__calAppDone=n=>{toast(n?`Opened ${n} workout${n===1?'':'s'} in your calendar app`:'Nothing was opened',!n)};
 window.__calReady=(ok,list)=>{
   if(!ok){toast('Ironbook needs calendar access to add workouts',true);return}
   cals=JSON.parse(list);const sel=$('#pcal');if(!sel)return;
@@ -755,16 +757,21 @@ window.__calReady=(ok,list)=>{
   const pick=S.meta.planCal&&cals.some(c=>c.id==S.meta.planCal)?S.meta.planCal:(cals.find(c=>c.primary)||cals[0]).id;
   sel.innerHTML=cals.map(c=>`<option value="${c.id}"${c.id==pick?' selected':''}>${esc(c.name)}${c.account&&c.account!==c.name?' · '+esc(c.account):''}</option>`).join('');
 };
+function planEvents(pl){
+  const st=pday(pl.start),ev=[];
+  pl.days.forEach((x,i)=>{if(!x.r)return;const r=S.meta.routines.find(r=>r.id===x.r);if(!r)return;
+    const d=new Date(st);d.setDate(d.getDate()+((i+1)%7-d.getDay()+7)%7);const [h,m]=x.t.split(':').map(Number);d.setHours(h,m,0,0);
+    ev.push({title:'Ironbook: '+r.name,notes:r.items.map(it=>`${ex(it.ex).name} ${it.sets}${it.reps?'×'+it.reps:' sets'}`).join('\n')+(r.note?'\n\n'+r.note:''),start:d.getTime(),mins:pl.mins,weeks:pl.weeks,remind:pl.remind})});
+  return ev;
+}
 function planSave(){
   const days=WD.map((_,i)=>({r:$('#pr'+i).value,t:$('#pt'+i).value||'18:00'}));
   if(!days.some(x=>x.r)){toast('Pick a routine for at least one day',true);return}
   const pl={days,start:$('#pstart').value||ymd(new Date()),weeks:+$('#pweeks').value,mins:+$('#pmins').value,remind:+$('#prem').value};
   if(!(window.AndroidBridge&&AndroidBridge.calendarAdd)){toast('Adding to your calendar works in the Ironbook app on your phone',true);return}
+  if(window.__viaApp){window.__viaApp=0;const ev=planEvents(pl);if(!AndroidBridge.calendarAddViaApp){toast('Update the app first',true);return}const o=S.meta.plan&&S.meta.plan.ids||[];if(o.length)nat('calendarRemove',JSON.stringify(o));nat('calendarClearUpcoming');S.meta.plan=Object.assign(pl,{ids:[],viaApp:true});save(1);close();render();AndroidBridge.calendarAddViaApp(JSON.stringify(ev));return}
   const cal=$('#pcal')&&+$('#pcal').value;if(!cal){toast(cals?'No calendar to add to':'Allow calendar access first',true);if(!cals)nat('calendars');return}
-  const st=pday(pl.start),ev=[];
-  days.forEach((x,i)=>{if(!x.r)return;const r=S.meta.routines.find(r=>r.id===x.r);if(!r)return;
-    const d=new Date(st);d.setDate(d.getDate()+((i+1)%7-d.getDay()+7)%7);const [h,m]=x.t.split(':').map(Number);d.setHours(h,m,0,0);
-    ev.push({title:'Ironbook: '+r.name,notes:r.items.map(it=>`${ex(it.ex).name} ${it.sets}${it.reps?'×'+it.reps:' sets'}`).join('\n')+(r.note?'\n\n'+r.note:''),start:d.getTime(),mins:pl.mins,weeks:pl.weeks,remind:pl.remind})});
+  const ev=planEvents(pl);
   const old=S.meta.plan&&S.meta.plan.ids||[];if(old.length)nat('calendarRemove',JSON.stringify(old));nat('calendarClearUpcoming');
   let res=nat('calendarAdd',cal,JSON.stringify(ev));try{res=JSON.parse(res||'{}')}catch(e){res={}}
   if(Array.isArray(res))res={ids:res,errors:[]};
@@ -940,6 +947,7 @@ document.addEventListener('click',ev=>{
   case 'exmenu':exMenu(i);break;
   case 'plan':planSheet();break;
   case 'plansave':planSave();break;
+  case 'plansaveapp':window.__viaApp=1;planSave();break;
   case 'calcheck':calCheck();break;
   case 'planclear':confirmBox('Remove these workouts from your calendar?','Remove',planClear);break;
   case 'rtog':openR=openR===b.dataset.id?null:b.dataset.id;render();if(openR)requestAnimationFrame(()=>document.querySelector('.rtd')?.scrollIntoView({block:'nearest',behavior:'smooth'}));break;
