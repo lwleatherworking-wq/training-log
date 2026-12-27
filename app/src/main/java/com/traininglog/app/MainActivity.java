@@ -310,6 +310,32 @@ public class MainActivity extends Activity {
             return out.toString();
         }
 
+        /** Reads back events this app made, plus any "Ironbook:" events, so problems can be seen. */
+        @JavascriptInterface
+        public String calendarCheck(String idsJson) {
+            JSONArray out = new JSONArray();
+            if (!hasCal()) return "[]";
+            String[] cols = {CalendarContract.Events._ID, CalendarContract.Events.TITLE, CalendarContract.Events.DTSTART,
+                    CalendarContract.Events.RRULE, CalendarContract.Events.DELETED, CalendarContract.Events.CALENDAR_DISPLAY_NAME,
+                    CalendarContract.Events.ACCOUNT_NAME, CalendarContract.Events.ACCOUNT_TYPE, CalendarContract.Events.CALENDAR_ID};
+            try (Cursor c = getContentResolver().query(CalendarContract.Events.CONTENT_URI, cols,
+                    CalendarContract.Events.TITLE + " LIKE 'Ironbook:%'", null, CalendarContract.Events.DTSTART)) {
+                while (c != null && c.moveToNext()) {
+                    JSONObject o = new JSONObject();
+                    o.put("id", c.getLong(0)); o.put("title", c.getString(1)); o.put("start", c.getLong(2));
+                    o.put("rrule", c.getString(3) == null ? "" : c.getString(3)); o.put("deleted", c.getInt(4) == 1);
+                    o.put("cal", c.getString(5) == null ? "" : c.getString(5)); o.put("account", c.getString(6) == null ? "" : c.getString(6));
+                    o.put("type", c.getString(7) == null ? "" : c.getString(7)); o.put("calId", c.getLong(8));
+                    out.put(o);
+                }
+            } catch (Exception ex) {
+                JSONObject o = new JSONObject();
+                try { o.put("error", ex.getClass().getSimpleName() + " " + ex.getMessage()); } catch (Exception ignored) { }
+                out.put(o);
+            }
+            return out.toString();
+        }
+
         /** Deletes events this app created earlier (whole repeating series). Returns how many were removed. */
         @JavascriptInterface
         public int calendarRemove(String json) {

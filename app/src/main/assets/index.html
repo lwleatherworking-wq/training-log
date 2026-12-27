@@ -728,7 +728,7 @@ function todayPlan(){const p=planFor(Date.now());if(!p||(S.workouts[0]&&new Date
   return `<div class="card plantoday"><span class="small muted">${CAL_ICON}Planned for today${p.t?' · '+p.t:''}</span><div class="row" style="margin-top:4px"><h3 style="flex:1;margin:0">${esc(p.r.name)}</h3><button class="btn primary sm" data-a="startr" data-id="${p.r.id}">Start</button></div></div>`}
 function planCard(){const pl=S.meta.plan;if(!pl||planEnd(pl)<new Date())return '';
   const days=pl.days.map((x,i)=>{const r=x.r&&S.meta.routines.find(r=>r.id===x.r);return r?`<span class="pd"><b>${WD[i]}</b> ${esc(r.name)}</span>`:''}).join('');
-  return `<div class="card"><div class="row"><span class="small muted" style="flex:1">${CAL_ICON}In your calendar until ${dfmt(planEnd(pl)-864e5,{day:'numeric',month:'short'})}</span><button class="lnk" data-a="plan">Change</button></div><div class="pds">${days}</div></div>`}
+  return `<div class="card"><div class="row"><span class="small muted" style="flex:1">${CAL_ICON}In your calendar until ${dfmt(planEnd(pl)-864e5,{day:'numeric',month:'short'})}</span><button class="lnk" data-a="calcheck" style="margin-right:14px">Check</button><button class="lnk" data-a="plan">Change</button></div><div class="pds">${days}</div></div>`}
 function planSheet(){
   const pl=S.meta.plan, d=pl&&planEnd(pl)>=new Date()?pl:{days:WD.map(()=>({r:'',t:'18:00'})),start:ymd(nextMonday()),weeks:4,mins:60,remind:30};
   const can=!!(window.AndroidBridge&&AndroidBridge.calendarAdd);
@@ -745,7 +745,7 @@ function planSheet(){
   </div>
   ${pl&&pl.ids&&pl.ids.length?`<p class="small muted" style="margin:12px 0 0">This replaces the workouts Ironbook put in your calendar before.</p>`:''}
   ${can?'':`<p class="small muted" style="margin:12px 0 0">Adding to your calendar works in the Ironbook app on your phone.</p>`}
-  <div class="row" style="margin-top:16px">${pl&&pl.ids&&pl.ids.length?`<button class="btn ghost" data-a="planclear">Remove from calendar</button>`:''}<span style="flex:1"></span><button class="btn primary" data-a="plansave">Add to calendar</button></div>`);
+  <div class="row" style="margin-top:16px;flex-wrap:wrap">${can?`<button class="btn ghost sm" data-a="calcheck">Check calendar</button>`:''}${pl&&pl.ids&&pl.ids.length?`<button class="btn ghost sm" data-a="planclear">Remove</button>`:''}<span style="flex:1"></span><button class="btn primary" data-a="plansave">Add to calendar</button></div>`);
   if(can&&!cals)nat('calendars');
 }
 window.__calReady=(ok,list)=>{
@@ -776,6 +776,21 @@ function planSave(){
     <div class="row end" style="margin-top:14px"><button class="btn primary" data-a="close">OK</button></div>`);render();return}
   close();render();
   const n=ev.length*pl.weeks;toast(`Added ${n} workout${n===1?'':'s'} to your calendar`);
+}
+
+function calCheck(){
+  if(!(window.AndroidBridge&&AndroidBridge.calendarCheck)){toast('This check works in the Ironbook app on your phone',true);return}
+  const pl=S.meta.plan||{},mine=pl.ids||[];let rows=[];try{rows=JSON.parse(nat('calendarCheck',JSON.stringify(mine))||'[]')}catch(e){}
+  const err=rows.find(r=>r.error),live=rows.filter(r=>!r.error&&!r.deleted),gone=mine.filter(id=>!rows.some(r=>r.id==id&&!r.deleted));
+  const ver=window.AndroidBridge.getVersionCode?'1.'+AndroidBridge.getVersionCode():'?';
+  const lines=[`App version ${ver}`,`Ironbook saved ${mine.length} event id${mine.length===1?'':'s'}: ${mine.join(', ')||'none'}`,`Chosen calendar id: ${S.meta.planCal||'none'}`,'',
+   `Found ${live.length} Ironbook event${live.length===1?'':'s'} in the phone's calendar:`,
+   ...live.map(r=>`• ${r.title.replace('Ironbook: ','')} · ${dfmt(r.start,{weekday:'short',day:'numeric',month:'short'})} ${new Date(r.start).toTimeString().slice(0,5)} · ${r.rrule||'once'} · in "${r.cal}" (${r.account}, ${r.type}) id ${r.id}`),
+   ...rows.filter(r=>r.deleted).map(r=>`• deleted: ${r.title} id ${r.id}`),
+   gone.length?`\nMissing ids: ${gone.join(', ')}`:'',err?`\nError: ${err.error}`:''];
+  sheet(`<div class="shead"><h2>Calendar check</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div>
+  <p class="small muted" style="margin:0">Take a screenshot of this and send it to Claude.</p><pre class="errbox" style="max-height:none">${esc(lines.join('\n'))}</pre>
+  <div class="row end" style="margin-top:14px"><button class="btn primary" data-a="close">OK</button></div>`);
 }
 function planClear(){const pl=S.meta.plan;if(pl&&pl.ids)nat('calendarRemove',JSON.stringify(pl.ids));delete S.meta.plan;save(1);close();render();toast('Removed from your calendar')}
 /* ---------- routines ---------- */
@@ -925,6 +940,7 @@ document.addEventListener('click',ev=>{
   case 'exmenu':exMenu(i);break;
   case 'plan':planSheet();break;
   case 'plansave':planSave();break;
+  case 'calcheck':calCheck();break;
   case 'planclear':confirmBox('Remove these workouts from your calendar?','Remove',planClear);break;
   case 'rtog':openR=openR===b.dataset.id?null:b.dataset.id;render();if(openR)requestAnimationFrame(()=>document.querySelector('.rtd')?.scrollIntoView({block:'nearest',behavior:'smooth'}));break;
   case 'expand':a.items[i].open=true;render();break;
