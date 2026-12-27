@@ -1,6 +1,7 @@
 package com.traininglog.app;
 
 import android.Manifest;
+import android.accounts.Account;
 import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -264,6 +265,7 @@ public class MainActivity extends Activity {
                 JSONArray a = new JSONArray(json);
                 ContentResolver cr = getContentResolver();
                 String tz = TimeZone.getDefault().getID();
+                String[] acct = calAccount(calId);
                 for (int i = 0; i < a.length(); i++) {
                     JSONObject e = a.optJSONObject(i);
                     if (e == null) continue;
@@ -279,6 +281,9 @@ public class MainActivity extends Activity {
                         v.put(CalendarContract.Events.DTSTART, start);
                         v.put(CalendarContract.Events.EVENT_TIMEZONE, tz);
                         v.put(CalendarContract.Events.EVENT_END_TIMEZONE, tz);
+                        if (acct != null && acct[2] != null) v.put(CalendarContract.Events.ORGANIZER, acct[2]);
+                        v.put(CalendarContract.Events.AVAILABILITY, CalendarContract.Events.AVAILABILITY_BUSY);
+                        v.put(CalendarContract.Events.STATUS, CalendarContract.Events.STATUS_CONFIRMED);
                         if (weeks > 1) {
                             // Repeating events need a DURATION and no DTEND.
                             v.put(CalendarContract.Events.DURATION, "PT" + mins + "M");
@@ -309,6 +314,7 @@ public class MainActivity extends Activity {
             } catch (Exception ex) {
                 errors.put(ex.getClass().getSimpleName() + " " + ex.getMessage());
             }
+            syncCalendar(calId);
             try { out.put("ids", ids); out.put("errors", errors); } catch (Exception ignored) { }
             return out.toString();
         }
@@ -320,7 +326,8 @@ public class MainActivity extends Activity {
             if (!hasCal()) return "[]";
             String[] cols = {CalendarContract.Events._ID, CalendarContract.Events.TITLE, CalendarContract.Events.DTSTART,
                     CalendarContract.Events.RRULE, CalendarContract.Events.DELETED, CalendarContract.Events.CALENDAR_DISPLAY_NAME,
-                    CalendarContract.Events.ACCOUNT_NAME, CalendarContract.Events.ACCOUNT_TYPE, CalendarContract.Events.CALENDAR_ID};
+                    CalendarContract.Events.ACCOUNT_NAME, CalendarContract.Events.ACCOUNT_TYPE, CalendarContract.Events.CALENDAR_ID,
+                    CalendarContract.Events._SYNC_ID, CalendarContract.Events.DIRTY, CalendarContract.Events.ORGANIZER};
             try (Cursor c = getContentResolver().query(CalendarContract.Events.CONTENT_URI, cols,
                     CalendarContract.Events.TITLE + " LIKE 'Ironbook:%'", null, CalendarContract.Events.DTSTART)) {
                 java.util.HashSet<Long> shown = new java.util.HashSet<>();
@@ -338,6 +345,7 @@ public class MainActivity extends Activity {
                     o.put("rrule", c.getString(3) == null ? "" : c.getString(3)); o.put("deleted", c.getInt(4) == 1);
                     o.put("cal", c.getString(5) == null ? "" : c.getString(5)); o.put("account", c.getString(6) == null ? "" : c.getString(6));
                     o.put("type", c.getString(7) == null ? "" : c.getString(7)); o.put("calId", c.getLong(8));
+                    o.put("synced", c.getString(9) != null); o.put("dirty", c.getInt(10) == 1); o.put("org", c.getString(11) == null ? "" : c.getString(11));
                     out.put(o);
                 }
             } catch (Exception ex) {
@@ -370,6 +378,9 @@ public class MainActivity extends Activity {
                 nextCalInsert();
             });
         }
+
+        @JavascriptInterface
+        public void calendarSyncNow(long calId) { syncCalendar(calId); }
 
         /** Deletes events this app created earlier (whole repeating series). Returns how many were removed. */
         @JavascriptInterface
@@ -423,6 +434,28 @@ public class MainActivity extends Activity {
         int n = calShown;
         calQueue = null;
         js("window.__calAppDone&&window.__calAppDone(" + n + ")");
+    }
+
+    /** {account name, account type, owner account} of a calendar, or null. */
+    private String[] calAccount(long calId) {
+        try (Cursor c = getContentResolver().query(ContentUris.withAppendedId(CalendarContract.Calendars.CONTENT_URI, calId),
+                new String[]{CalendarContract.Calendars.ACCOUNT_NAME, CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.Calendars.OWNER_ACCOUNT},
+                null, null, null)) {
+            if (c != null && c.moveToFirst()) return new String[]{c.getString(0), c.getString(1), c.getString(2)};
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    /** Asks Android to upload calendar changes to the account (e.g. Google) straight away. */
+    private void syncCalendar(long calId) {
+        try {
+            String[] a = calAccount(calId);
+            if (a == null || a[0] == null || a[1] == null || CalendarContract.ACCOUNT_TYPE_LOCAL.equals(a[1])) return;
+            Bundle b = new Bundle();
+            b.putBoolean(ContentResolver.SYNC_EXTRAS_MANUAL, true);
+            b.putBoolean(ContentResolver.SYNC_EXTRAS_EXPEDITED, true);
+            ContentResolver.requestSync(new Account(a[0], a[1]), CalendarContract.AUTHORITY, b);
+        } catch (Exception ignored) { }
     }
 
     private boolean hasCal() {
