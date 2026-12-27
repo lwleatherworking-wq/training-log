@@ -436,7 +436,16 @@
   const track = (x, y, r = 0) => { if (!BB) return; BB[0] = Math.min(BB[0], x - r); BB[1] = Math.min(BB[1], y - r); BB[2] = Math.max(BB[2], x + r); BB[3] = Math.max(BB[3], y + r); };
   const L = (a, b, c, extra = '') => (track(a[0], a[1], 3), track(b[0], b[1], 3), `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" class="${c}"${extra}/>`);
   const C = (p, r, c) => (track(p[0], p[1], r + 1), `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${r}" class="${c}"/>`);
-  const plate = p => C(p, 9, 'fg-plate') + C(p, 1.8, 'fg-hub');
+  /* tapered limb: a capsule from a (radius ra) to b (radius rb) */
+  const CAP = (a, b, ra, rb, c) => {
+    track(a[0], a[1], ra + 1); track(b[0], b[1], rb + 1);
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1e-3, nx = -dy / l, ny = dx / l;
+    const P = (q, r, k) => `${f1(q[0] + nx * r * k)} ${f1(q[1] + ny * r * k)}`;
+    return `<path d="M${P(a, ra, 1)}L${P(b, rb, 1)}A${rb} ${rb} 0 0 0 ${P(b, rb, -1)}L${P(a, ra, -1)}A${ra} ${ra} 0 0 0 ${P(a, ra, 1)}Z" class="${c}"/>`;
+  };
+  const plate = p => C(p, 9.4, 'fg-plate') + C(p, 6, 'fg-ring') + C(p, 2.1, 'fg-hub');
+  const hex = (p, r, c) => (track(p[0], p[1], r + 1), `<path d="${[0, 1, 2, 3, 4, 5].map(i => { const a = Math.PI / 3 * i + Math.PI / 6; return (i ? 'L' : 'M') + f1(p[0] + Math.cos(a) * r) + ' ' + f1(p[1] + Math.sin(a) * r); }).join('')}Z" class="${c}"/>`);
+  const kbell = h => `<path d="M${f1(h[0] - 3.4)} ${f1(h[1] + 3)}c0-4.6 6.8-4.6 6.8 0" class="fg-kbh"/>` + C([h[0], h[1] + 7.6], 5.4, 'fg-eq') + `<rect x="${f1(h[0] - 3.6)}" y="${f1(h[1] + 11.8)}" width="7.2" height="1.6" rx=".8" class="fg-eqd"/>`;
 
   function props(e, s) {
     let g = '';
@@ -444,11 +453,11 @@
       if (pr === 'pad') {
         const n = [s.td[1], -s.td[0]], a = add(add(s.hip, n, 5), s.td, -6), b = add(add(s.sh, n, 5), s.td, 5);
         const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-        g += (m[1] < G - 3 ? L(m, [m[0], G], 'fg-post') : '') + L(a, b, 'fg-pad');
+        g += (m[1] < G - 3 ? L(m, [m[0], G], 'fg-post') + L([m[0] - 6, G], [m[0] + 6, G], 'fg-post') : '') + L(a, b, 'fg-pad');
       } else if (pr === 'seat') {
         const k = s.leg[0], dk = [(k[0] - s.hip[0]) / TH, (k[1] - s.hip[1]) / TH], n = [-dk[1], dk[0]];
         const a = add(add(s.hip, n, 5), dk, -6), b = add(add(k, n, 5), dk, -3), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-        g += (m[1] < G - 3 ? L(m, [m[0], G], 'fg-post') : '') + L(a, b, 'fg-pad');
+        g += (m[1] < G - 3 ? L(m, [m[0], G], 'fg-post') + L([m[0] - 6, G], [m[0] + 6, G], 'fg-post') : '') + L(a, b, 'fg-pad');
       } else if (pr === 'bike') {
         g += C([30, 84], 12, 'fg-wheel') + C([94, 84], 12, 'fg-wheel') + C([60, 84], 9, 'fg-cable') +
           L([30, 84], [60, 84], 'fg-post') + L([60, 84], [46, 60], 'fg-post') + L([46, 60], [82, 54], 'fg-post') + L([82, 54], [94, 84], 'fg-post') + L([42, 60], [52, 60], 'fg-pad');
@@ -466,15 +475,15 @@
       case 'bbBack': return '';
       case 'bbFront': return plate(add(s.sh, [7, -3]));
       case 'bbHip': return plate(add(s.hip, [2, -9]));
-      case 'db': return C(h, 4.4, 'fg-db') + C(h, 1.4, 'fg-hub');
-      case 'kb': return `<path d="M${f1(h[0] - 3)} ${f1(h[1] + 2)}a3 3 0 0 1 6 0" class="fg-kbh"/>` + C([h[0], h[1] + 7], 5.2, 'fg-kb');
-      case 'kb2': return `<g opacity=".4">${C([h2[0], h2[1] + 6], 4.6, 'fg-kb')}</g>` + C([h[0], h[1] + 6], 4.6, 'fg-kb');
-      case 'grip': return C(h, 2.4, 'fg-grip');
-      case 'roller': return C(add(s.leg[1], [1, -1]), 3.6, 'fg-roller');
+      case 'db': return hex(h, 4.8, 'fg-eq') + C(h, 1.5, 'fg-hub');
+      case 'kb': return kbell(h);
+      case 'kb2': return `<g opacity=".45">${kbell([h2[0], h2[1] - 1])}</g>` + kbell([h[0], h[1] - 1]);
+      case 'grip': return C(h, 2.6, 'fg-eqd') + C(h, 1, 'fg-hub');
+      case 'roller': return C(add(s.leg[1], [1, -1]), 4, 'fg-roller');
       case 'sled': { const a = s.foot, d = dir(-50 + 90); return L(add(a, d, -9), add(a, d, 9), 'fg-sled'); }
-      case 'ball': return C([h[0], h[1] - 2], 6.5, 'fg-kb');
-      case 'bag': return `<rect x="${f1(s.sh[0] - 15)}" y="${f1(s.sh[1] - 6)}" width="20" height="10" rx="4" class="fg-kb"/>`;
-      case 'wheel': return C([h[0], G - 6], 6, 'fg-wheel') + C([h[0], G - 6], 1.6, 'fg-hub');
+      case 'ball': return C([h[0], h[1] - 2], 6.8, 'fg-eq') + `<path d="M${f1(h[0] - 6.8)} ${f1(h[1] - 2)}h13.6" class="fg-seam"/>`;
+      case 'bag': return `<rect x="${f1(s.sh[0] - 15)}" y="${f1(s.sh[1] - 6)}" width="20" height="10" rx="4" class="fg-bag"/>`;
+      case 'wheel': return C([h[0], G - 6], 6, 'fg-wheel') + C([h[0], G - 6], 1.8, 'fg-hub');
       case 'rope': {
         const yTop = Math.min(s.head[1] - 14, 10), down = s.foot[1] > 0 && s.hip[1] < 58;
         const cy = down ? G + 26 : yTop - 8;
@@ -487,13 +496,30 @@
     const e = D[id]; if (!e) return '';
     const base = B[e.b] || B.S, A = Object.assign({}, base, e.A), Bp = Object.assign({}, base, e.B);
     const s = solve(lerp(A, Bp, k), e);
-    let g = `<line x1="2" y1="${G + 1}" x2="118" y2="${G + 1}" class="fg-ground"/>` + props(e, s);
+    let g = `<line x1="0" y1="${G + 1}" x2="120" y2="${G + 1}" class="fg-ground"/>` + props(e, s);
     if (e.hold === 'bbBack') g += plate(add(s.sh, [-5, -3])); // bar sits behind the head
     if (e.cable) g += L(s.arm[1], e.cable, 'fg-cable') + C(e.cable, 2.6, 'fg-grip');
-    g += `<g class="fg-far">${L(s.hip, s.leg2[0], 'fg-l')}${L(s.leg2[0], s.leg2[1], 'fg-l')}${L(s.leg2[1], s.foot2, 'fg-l')}${L(s.sh, s.arm2[0], 'fg-l')}${L(s.arm2[0], s.arm2[1], 'fg-l')}</g>`;
-    g += L(s.hip, s.leg[0], 'fg-l') + L(s.leg[0], s.leg[1], 'fg-l') + L(s.leg[1], s.foot, 'fg-l');
-    g += L(s.hip, s.sh, 'fg-l fg-t') + C(s.head, HR, 'fg-head');
-    g += L(s.sh, s.arm[0], 'fg-l') + L(s.arm[0], s.arm[1], 'fg-l');
+    const fr = [-s.td[1], s.td[0]], bk = [s.td[1], -s.td[0]];           // front / back of the torso
+    const toe = (ank, ft) => add(ank, [ft[0] - ank[0], ft[1] - ank[1]], 1.08);
+    const limbs = (leg, foot, arm, cls) =>
+      CAP(s.hip, leg[0], 5.4, 3.9, cls) + CAP(leg[0], leg[1], 3.7, 2.3, cls) + CAP(add(leg[0], bk, 1.2), add(leg[1], bk, 0.4), 2.6, 1.6, cls) +
+      CAP(add(leg[1], [0, 0.4]), toe(leg[1], foot), 2.4, 1.6, cls);
+    const arms = (arm, cls) => CAP(s.sh, arm[0], 3.3, 2.5, cls) + CAP(arm[0], arm[1], 2.5, 1.8, cls) + C(arm[1], 2.4, cls);
+    // soft floor shadow under whatever touches the ground
+    const lowY = Math.max(s.foot[1], s.foot2[1], s.leg[1][1], s.hip[1] + 6);
+    if (lowY > G - 8) {
+      const xs = [s.foot[0], s.foot2[0], s.leg[1][0], s.leg2[1][0]].concat(s.hip[1] > G - 12 ? [s.hip[0], s.sh[0]] : []);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs);
+      g += `<ellipse cx="${f1((x0 + x1) / 2)}" cy="${G + 0.6}" rx="${f1(Math.max(9, (x1 - x0) / 2 + 6))}" ry="2.2" class="fg-shadow"/>`;
+    }
+    g += `<g class="fg-far">${limbs(s.leg2, s.foot2, s.arm2, 'fg-bf')}${arms(s.arm2, 'fg-bf')}</g>`;
+    // torso: hips, waist, chest, shoulder
+    g += CAP(s.hip, s.sh, 5.6, 6.6, 'fg-b') + C(add(add(s.hip, s.td, T * 0.7), fr, 1.9), 5.9, 'fg-b') + C(add(s.hip, bk, 1.4), 5.6, 'fg-b');
+    const nl = limbs(s.leg, s.foot, s.arm, 'fg-b');
+    g += `<g class="fg-halo">${nl}</g>` + nl;
+    g += CAP(s.sh, add(s.sh, s.td, NK - 3), 2.9, 2.7, 'fg-b') + C(s.head, HR, 'fg-b') + C(add(s.head, fr, 1.2), HR * 0.55, 'fg-b');
+    const na = arms(s.arm, 'fg-b');
+    g += `<g class="fg-halo">${na}</g>` + na;
     g += hold(e, s);
     return g;
   }
