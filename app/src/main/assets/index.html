@@ -699,7 +699,15 @@ const DEFAULTS=[
 ['Pull',[['deadlift',3,5],['pullup',3,8],['row',3,8],['lat_pd',3,10],['facepull',3,15],['db_curl',3,12]]],
 ['Legs',[['squat',4,6],['rdl',3,8],['leg_press',3,10],['bss',3,10],['leg_curl',3,12],['calf',4,15]]],
 ['Compound Day',[['squat',4,6],['bench',4,6],['deadlift',3,5],['ohp',3,8],['row',3,8],['pullup',3,8]],'Big lifts only. Start each one with a couple of lighter warm-up sets.']];
-const STARTERS=[...DEFAULTS,['Full body',[['squat',3],['bench',3],['row',3],['ohp',2],['plank',3]]]];
+/* one routine per body part (sets, rep target) */
+const SPLITS=[
+ ['Chest day',[['bench',4,8],['incline_db',3,10],['machine_press',3,10],['cable_fly',3,12],['dips',3,10]],'Heavy press first, then higher-rep work. Rest about 2 minutes on the bench press, 60–90 seconds on the rest.'],
+ ['Back day',[['deadlift',3,5],['pullup',4,8],['row',4,8],['lat_pd',3,10],['cable_row',3,10],['facepull',3,15]],'Deadlift first while you are fresh. If you can\'t do 8 pull-ups yet, swap them for lat pulldowns.'],
+ ['Shoulders day',[['ohp',4,8],['db_shoulder',3,10],['lat_raise',4,12],['cable_lat_raise',3,12],['rear_delt',3,15],['shrug',3,12]],'Keep lateral and rear delt raises light and strict: control beats weight here.'],
+ ['Arms day',[['cgbp',3,8],['curl',3,10],['skull',3,10],['hammer',3,12],['tri_pd',3,12],['incline_db_curl',3,12]],'Alternates triceps and biceps. Try linking each pair as a superset from the ⋯ menu to save time.'],
+ ['Legs day',[['squat',4,6],['rdl',3,8],['leg_press',3,10],['bss',3,10],['leg_ext',3,12],['seated_leg_curl',3,12],['calf',4,12]],'Squat heavy first. Bulgarian split squat reps are per leg.'],
+];
+const STARTERS=[...DEFAULTS,...SPLITS,['Full body',[['squat',3],['bench',3],['row',3],['ohp',2],['plank',3]]]];
 function vRoutines(){
   const R=S.meta.routines;
   return `<div class="stack"><div class="row"><h2 style="flex:1">Routines</h2><button class="btn sm primary" data-a="newr">+ New routine</button></div>
@@ -964,6 +972,7 @@ window.__back=()=>{if(!$('#ov').hidden){if(pickMode==='routine'&&draft&&$('#plis
 /* ---------- boot ---------- */
 load();sortW();rebuildEx();
 if(!S.meta.seed55v2){S.meta.routines=S.meta.routines.filter(x=>!/^5×5 Workout [AB]$/.test(x.name));if(!S.meta.routines.some(x=>x.name===FIVE[0][0]))S.meta.routines.unshift(mkR(FIVE[0]));S.meta.seed55v2=true;save(1)}
+if(!S.meta.seedSplitV1){for(const r of SPLITS)if(!S.meta.routines.some(x=>x.name.toLowerCase()===r[0].toLowerCase()))S.meta.routines.push(mkR(r));S.meta.seedSplitV1=true;save(1)}
 if(!S.meta.seedDefV1){for(const r of DEFAULTS)if(!S.meta.routines.some(x=>x.name.toLowerCase()===r[0].toLowerCase()))S.meta.routines.push(mkR(r));S.meta.seedDefV1=true;save(1)}
 readHash();render();
 checkUpdate(false);
