@@ -139,9 +139,9 @@ textarea{min-height:84px;resize:vertical}
 <style>
 /* live workout */
 .acthead{display:flex;gap:10px;align-items:center}
-.wname{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:32px!important;background:transparent!important;border-color:transparent!important;padding-left:0!important}
+.wname{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:26px!important;min-height:40px!important;background:transparent!important;border-color:transparent!important;padding-left:0!important}
 .wname:focus{border-color:var(--line)!important;padding-left:12px!important}
-.clock{display:inline-flex;align-items:center;gap:7px;font-family:"Barlow Condensed",sans-serif;font-size:22px;font-weight:700;color:var(--ongrad);background:var(--grad);padding:6px 14px 6px 12px;border-radius:99px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.clock{display:inline-flex;align-items:center;gap:7px;font-family:"Barlow Condensed",sans-serif;font-size:19px;font-weight:700;color:var(--ongrad);background:var(--grad);padding:6px 14px 6px 12px;border-radius:99px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .clock::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--acc);animation:pulse 1.6s infinite}
 .barfig{background:var(--card);border-radius:20px;padding:12px 14px 14px;box-shadow:var(--shadow)}
 .barfig svg{display:block;width:100%;height:auto;max-height:140px}
@@ -173,6 +173,30 @@ body.dragmode{user-select:none;-webkit-user-select:none}
 .set .x{border:0;background:none;color:var(--mut);cursor:pointer;font-size:15px;height:42px;opacity:.6}
 .exf{display:flex;gap:8px;padding:8px 12px 14px}
 .exf .btn{flex:1;background:transparent;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink)}
+/* compact exercise cards */
+.stack>.exb+.exb{margin-top:10px}
+.exb{border-radius:18px}
+.exh{padding:6px 4px 0 0;gap:4px}
+.exh .fth{width:40px;height:34px;border-radius:9px}
+.exh .nm{font-size:19px;padding:2px 0;min-width:0}
+.exh .nm small{font-size:12px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exh .ib{width:36px;height:36px}
+.drag{width:26px;height:40px}
+.sgw{padding:0 10px 2px}.sg{font-size:11.5px;padding:3px 9px}
+.seth{font-size:10.5px;padding:2px 10px 0}
+.set{padding:2px 4px;margin:0 6px;border-radius:12px}
+.k-wr{grid-template-columns:22px minmax(0,1fr) 68px 54px 38px 22px}
+.k-r,.k-t{grid-template-columns:22px minmax(0,1fr) 80px 38px 22px}
+.k-dt{grid-template-columns:22px minmax(0,1fr) 60px 54px 38px 22px}
+.set input{min-height:36px;border-radius:10px;font-size:16px}
+.set .tick{width:38px;height:36px;border-radius:12px;font-size:15px}
+.set .x{height:36px}
+.set .pv{font-size:12px}
+.snote{padding:0 16px 4px 44px;font-size:12px}
+.exf{padding:4px 10px 8px}.exf .btn{min-height:32px;font-size:13.5px;border-radius:10px}
+.exsum{display:flex;align-items:center;gap:8px;width:100%;border:0;background:color-mix(in srgb,var(--grn) 9%,transparent);color:var(--ink);text-align:left;padding:8px 12px;margin:6px 0 0;font-size:13.5px;font-weight:600;cursor:pointer;border-radius:0 0 18px 18px}
+.exsum b{color:var(--grn)}.exsum span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;color:var(--mut)}
+@media(max-width:520px){.k-wr{grid-template-columns:20px minmax(0,1fr) 62px 50px 36px 20px}.k-dt{grid-template-columns:20px minmax(0,1fr) 54px 50px 36px 20px}}
 </style>
 <style>
 /* history, lists, charts */
@@ -376,13 +400,15 @@ function exBlock(it,i){
     const inputs=k==='wr'?f('w',s.w!=null?fmtW(s.w):'',wph,'decimal')+f('r',s.r,isW?'':s.tr??p.r,'numeric'):k==='r'?f('r',s.r,s.tr??p.r,'numeric'):k==='t'?f('s',s.s,p.s,'numeric'):f('d',s.d,p.d,'decimal')+f('m',s.m,p.m,'decimal');
     const note=[s.rpe?`Effort ${s.rpe}/10`:'',s.note||''].filter(Boolean).join(' · ');
     return `<div class="set k-${k}${s.done?' done':''}${isW?' wu':''}" data-i="${i}" data-j="${j}"><span class="n">${isW?'W':n+1}</span><span class="pv">${isW?'Warm-up':prev[n]?esc(fmtSet(k,prev[n])):'—'}</span>${inputs}<button class="tick" data-a="tick" aria-label="Mark set done">✓</button><button class="x" data-a="setmenu" aria-label="Set options">⋯</button></div>${note?`<div class="snote">${esc(note)}</div>`:''}`}).join('');
-  const showSg=sg&&!it.sets.some(s=>!s.wu&&s.w!=null);
+  const work=it.sets.filter(s=>!s.wu),fin=work.length>0&&work.every(s=>s.done)&&!it.open;
+  const showSg=!fin&&sg&&!it.sets.some(s=>!s.wu&&s.w!=null);
   return `<div class="exb${ss?' ss':''}${from?' ss-cont':''}" data-ix="${i}"><div class="exh"><button class="drag" data-drag="${i}" aria-label="Drag to reorder ${esc(e.name)}"><svg viewBox="0 0 12 20" aria-hidden="true"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></button>${thumb(it.ex)}<button class="nm" data-a="exinfo" data-id="${esc(it.ex)}">${esc(e.name)}<small>${ss?'Superset · ':''}${esc(e.muscle)}${prev.length?' · last: '+esc(prev.map(s=>fmtSet(k,s)).slice(0,3).join(', ')):''}</small></button>
   <button class="ib" data-a="exmenu" data-i="${i}" aria-label="Exercise options">⋯</button></div>
   ${showSg?`<div class="sgw"><span class="sg${sg.up?' up':sg.down?' down':''}">${esc(sg.why)}</span></div>`:''}
+  ${fin?`<button class="exsum" data-a="expand" data-i="${i}"><b>✓ ${work.length} set${work.length>1?'s':''} done</b><span>${esc(work.map(s=>fmtSet(k,s)).join(' · '))}</span>Edit</button></div>`:`
   <div class="seth k-${k}"><span>Set</span><span>Previous</span>${hdr.map(h=>`<span style="text-align:center">${h}</span>`).join('')}<span></span><span></span></div>
   ${rows}
-  <div class="exf"><button class="btn sm" data-a="addset" data-i="${i}">+ Add set</button></div></div>`;
+  <div class="exf"><button class="btn sm" data-a="addset" data-i="${i}">+ Add set</button>${it.open&&work.every(s=>s.done)?`<button class="btn sm" data-a="collapse" data-i="${i}">Done, fold away</button>`:''}</div></div>`}`;
 }
 function exMenu(i){const a=S.active,it=a.items[i],e=ex(it.ex),nx=a.items[i+1];
   sheet(`<div class="shead"><h2>${esc(e.name)}</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div><div class="list">
@@ -777,6 +803,7 @@ document.addEventListener('click',ev=>{
       for(const key of {wr:['w','r'],r:['r'],t:['s'],dt:['d','m']}[k])if(s[key]==null&&pv[key]!=null)s[key]=pv[key];
       if(!hasVal(k,s)){s.done=false;toast('Enter the numbers for this set first',1);return}
       if(k==='wr')focusKg=s.w;
+      if(!s.wu&&it.sets.filter(x=>!x.wu).every(x=>x.done))delete it.open;
       if(s.wu){}else if(it.link&&a.items[i+1])toast('Superset: on to '+ex(a.items[i+1].ex).name);else startRest()}save();render();break}
   case 'addset':{const st=a.items[i].sets,l=st[st.length-1]||{},n={};for(const k of ['w','r','s','d','m','tr'])if(l[k]!=null)n[k]=l[k];st.push(n);save();render();break}
   case 'setmenu':setMenu(i,j);break;
@@ -784,6 +811,8 @@ document.addEventListener('click',ev=>{
   case 'savesm':{const s=a.items[smc.i].sets[smc.j];if(smc.rpe==='')delete s.rpe;else s.rpe=smc.rpe;const nt=$('#snote').value.trim();if(nt)s.note=nt;else delete s.note;save();close();render();break}
   case 'delset2':a.items[smc.i].sets.splice(smc.j,1);save();close();render();break;
   case 'exmenu':exMenu(i);break;
+  case 'expand':a.items[i].open=true;render();break;
+  case 'collapse':delete a.items[i].open;render();break;
   case 'warmup':warmups(i);break;
   case 'link':a.items[i].link=!a.items[i].link;if(!a.items[i].link)delete a.items[i].link;save();close();render();break;
   case 'tool':toolTab=b.dataset.t;render();break;
