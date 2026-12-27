@@ -131,6 +131,7 @@ textarea{min-height:84px;resize:vertical}
 .sect.row{display:flex;align-items:center}
 .plantoday{border-left:3px solid var(--acc)}
 .pds{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pd{font-size:13px;background:var(--soft);border-radius:8px;padding:4px 8px}.pd b{color:var(--mut);font-weight:600;margin-right:3px}
+.errbox{white-space:pre-wrap;font-size:12.5px;background:var(--soft);border-radius:10px;padding:10px;margin:6px 0 0;max-height:220px;overflow:auto}
 .pgrid{display:grid;grid-template-columns:40px 1fr 116px;gap:6px 8px;align-items:center}
 .pl{font-weight:600;font-size:14px}
 .pgrid select,.pgrid input{min-height:42px;padding:8px 10px;font-size:15px}
@@ -765,9 +766,15 @@ function planSave(){
     const d=new Date(st);d.setDate(d.getDate()+((i+1)%7-d.getDay()+7)%7);const [h,m]=x.t.split(':').map(Number);d.setHours(h,m,0,0);
     ev.push({title:'Ironbook: '+r.name,notes:r.items.map(it=>`${ex(it.ex).name} ${it.sets}${it.reps?'×'+it.reps:' sets'}`).join('\n')+(r.note?'\n\n'+r.note:''),start:d.getTime(),mins:pl.mins,weeks:pl.weeks,remind:pl.remind})});
   const old=S.meta.plan&&S.meta.plan.ids||[];if(old.length)nat('calendarRemove',JSON.stringify(old));
-  const res=nat('calendarAdd',cal,JSON.stringify(ev));
-  if(!res){toast('Couldn\'t add to the calendar',true);return}
-  pl.ids=JSON.parse(res);S.meta.plan=pl;S.meta.planCal=cal;save(1);close();render();
+  let res=nat('calendarAdd',cal,JSON.stringify(ev));try{res=JSON.parse(res||'{}')}catch(e){res={}}
+  if(Array.isArray(res))res={ids:res,errors:[]};
+  const got=res.ids||[],errs=res.errors||[];
+  if(got.length){pl.ids=got;S.meta.plan=pl;S.meta.planCal=cal;save(1)}
+  if(errs.length||got.length<ev.length){
+    sheet(`<div class="shead"><h2>${got.length?'Partly added':'Not added'}</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div>
+    <p>${got.length} of ${ev.length} days went into your calendar.</p>${errs.length?`<p class="small muted">What the calendar said:</p><pre class="errbox">${esc(errs.join('\n'))}</pre>`:''}
+    <div class="row end" style="margin-top:14px"><button class="btn primary" data-a="close">OK</button></div>`);render();return}
+  close();render();
   const n=ev.length*pl.weeks;toast(`Added ${n} workout${n===1?'':'s'} to your calendar`);
 }
 function planClear(){const pl=S.meta.plan;if(pl&&pl.ids)nat('calendarRemove',JSON.stringify(pl.ids));delete S.meta.plan;save(1);close();render();toast('Removed from your calendar')}

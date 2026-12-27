@@ -249,43 +249,65 @@ public class MainActivity extends Activity {
             });
         }
 
-        /** Adds repeating events. Each: {title, notes, start(ms), mins, weeks, remind}. Returns JSON array of new event ids, or "" on failure. */
+        /** Adds repeating events. Each: {title, notes, start(ms), mins, weeks, remind}.
+         *  Returns {"ids":[...], "errors":[...]} so the page can say exactly what happened. */
         @JavascriptInterface
         public String calendarAdd(long calId, String json) {
-            if (!hasCal()) return "";
             JSONArray ids = new JSONArray();
+            JSONArray errors = new JSONArray();
+            JSONObject out = new JSONObject();
             try {
+                if (!hasCal()) throw new SecurityException("Calendar access is off");
                 JSONArray a = new JSONArray(json);
                 ContentResolver cr = getContentResolver();
+                String tz = TimeZone.getDefault().getID();
                 for (int i = 0; i < a.length(); i++) {
-                    JSONObject e = a.getJSONObject(i);
-                    ContentValues v = new ContentValues();
-                    v.put(CalendarContract.Events.CALENDAR_ID, calId);
-                    v.put(CalendarContract.Events.TITLE, e.getString("title"));
-                    v.put(CalendarContract.Events.DESCRIPTION, e.optString("notes"));
-                    v.put(CalendarContract.Events.DTSTART, e.getLong("start"));
-                    v.put(CalendarContract.Events.DURATION, "P" + (e.getInt("mins") * 60) + "S");
-                    v.put(CalendarContract.Events.EVENT_TIMEZONE, TimeZone.getDefault().getID());
-                    int weeks = e.optInt("weeks", 1);
-                    if (weeks > 1) v.put(CalendarContract.Events.RRULE, "FREQ=WEEKLY;COUNT=" + weeks);
-                    int remind = e.optInt("remind", -1);
-                    v.put(CalendarContract.Events.HAS_ALARM, remind >= 0 ? 1 : 0);
-                    Uri u = cr.insert(CalendarContract.Events.CONTENT_URI, v);
-                    if (u == null) continue;
-                    long id = ContentUris.parseId(u);
-                    ids.put(id);
-                    if (remind >= 0) {
-                        ContentValues r = new ContentValues();
-                        r.put(CalendarContract.Reminders.EVENT_ID, id);
-                        r.put(CalendarContract.Reminders.MINUTES, remind);
-                        r.put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT);
-                        cr.insert(CalendarContract.Reminders.CONTENT_URI, r);
+                    JSONObject e = a.optJSONObject(i);
+                    if (e == null) continue;
+                    String title = e.optString("title", "Workout");
+                    try {
+                        long start = e.getLong("start");
+                        int mins = Math.max(5, e.optInt("mins", 60));
+                        int weeks = Math.max(1, e.optInt("weeks", 1));
+                        ContentValues v = new ContentValues();
+                        v.put(CalendarContract.Events.CALENDAR_ID, calId);
+                        v.put(CalendarContract.Events.TITLE, title);
+                        v.put(CalendarContract.Events.DESCRIPTION, e.optString("notes", ""));
+                        v.put(CalendarContract.Events.DTSTART, start);
+                        v.put(CalendarContract.Events.EVENT_TIMEZONE, tz);
+                        v.put(CalendarContract.Events.EVENT_END_TIMEZONE, tz);
+                        if (weeks > 1) {
+                            // Repeating events need a DURATION and no DTEND.
+                            v.put(CalendarContract.Events.DURATION, "PT" + mins + "M");
+                            v.put(CalendarContract.Events.RRULE, "FREQ=WEEKLY;COUNT=" + weeks);
+                        } else {
+                            v.put(CalendarContract.Events.DTEND, start + mins * 60000L);
+                        }
+                        Uri u = cr.insert(CalendarContract.Events.CONTENT_URI, v);
+                        if (u == null) { errors.put(title + ": the calendar refused it"); continue; }
+                        long id = ContentUris.parseId(u);
+                        ids.put(id);
+                        int remind = e.optInt("remind", -1);
+                        if (remind >= 0) {
+                            try {
+                                ContentValues r = new ContentValues();
+                                r.put(CalendarContract.Reminders.EVENT_ID, id);
+                                r.put(CalendarContract.Reminders.MINUTES, remind);
+                                r.put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT);
+                                cr.insert(CalendarContract.Reminders.CONTENT_URI, r);
+                            } catch (Exception re) {
+                                errors.put(title + " reminder: " + re.getMessage());
+                            }
+                        }
+                    } catch (Exception ex) {
+                        errors.put(title + ": " + ex.getClass().getSimpleName() + " " + ex.getMessage());
                     }
                 }
             } catch (Exception ex) {
-                return ids.length() > 0 ? ids.toString() : "";
+                errors.put(ex.getClass().getSimpleName() + " " + ex.getMessage());
             }
-            return ids.toString();
+            try { out.put("ids", ids); out.put("errors", errors); } catch (Exception ignored) { }
+            return out.toString();
         }
 
         /** Deletes events this app created earlier (whole repeating series). Returns how many were removed. */
