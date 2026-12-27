@@ -61,3 +61,8 @@ Done: *Ironbook* is now on your home screen like any other app.
   **Install anyway**.
 - Needs Android 7 or newer, with Android System WebView kept up to date
   through the Play Store.
+
+## Credits
+
+Exercise illustrations: Exercise data by [RepDB](https://repdb.co) (free tier, used in-app with attribution).
+The illustrations are downloaded during the build and bundled in the app only; they are not stored in this repository.

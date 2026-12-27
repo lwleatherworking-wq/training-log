@@ -19,6 +19,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Fetch exercise illustrations (RepDB free tier, in-app use with attribution)
+        run: python3 tools/fetch_images.py
+
       - name: Build the APK
         run: |
           chmod +x gradlew

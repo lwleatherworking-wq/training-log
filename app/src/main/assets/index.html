@@ -250,6 +250,11 @@ details.h .body{padding:4px 18px 16px}
 #toast.bad::before{background:var(--red)}
 #toast[hidden]{display:none}
 .fth{--halo:light-dark(#eef0f4,#1d2027);width:58px;height:48px;flex:none;border-radius:12px;background:var(--halo);display:block}
+.exphoto{position:relative;aspect-ratio:1;width:min(100%,330px);margin:6px auto 12px;border-radius:20px;overflow:hidden;background:#fff;box-shadow:var(--shadow)}
+.exphoto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.exphoto img.pk{animation:xfade 3.2s ease-in-out infinite}
+@keyframes xfade{0%,32%{opacity:0}48%,82%{opacity:1}100%{opacity:0}}
+img.fth{object-fit:cover;background:#fff}
 .fth.ph{display:grid;place-items:center;font:700 20px 'Barlow Condensed',sans-serif;color:#fff;background:var(--c)}
 .exh .fth{width:52px;height:44px}
 .exfig{background:linear-gradient(180deg,var(--card) 60%,light-dark(#f1f3f6,#1b1e24));border-radius:20px;margin:6px 0 12px;padding:10px 8px 4px;box-shadow:var(--shadow)}.exfig svg{display:block;width:100%;height:auto;max-height:260px}
@@ -277,6 +282,7 @@ details.h .body{padding:4px 18px 16px}
 <div id="rest" hidden role="timer" aria-label="Rest timer"><div class="prog" id="rprog"></div><span class="small">Rest</span><span class="num" id="rnum">1:30</span><button data-a="rest-15">−15</button><button data-a="rest+15">+15</button><button data-a="restskip">Skip</button></div>
 <div id="ov" class="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" hidden role="status"></div>
+<script src="img-map.js"></script>
 <script src="figures.js"></script>
 
 <script>
@@ -305,7 +311,8 @@ cable_fly_low|Low-to-high cable fly|Chest|wr;db_pullover|Dumbbell pullover|Chest
 let EX={};
 const rebuildEx=()=>{EX={};for(const e of LIB)EX[e.id]=e;for(const e of S.meta.custom)EX[e.id]={...e,custom:true}};
 const ex=id=>EX[id]||{id,name:'Deleted exercise',muscle:'Other',kind:'wr'};
-const thumb=id=>window.FIG&&FIG.has(id)?FIG.svg(id,'fth'):`<span class="fth ph" style="--c:${MCOL[ex(id).muscle]||'#6b7280'}" aria-hidden="true">${esc(ex(id).name.charAt(0).toUpperCase())}</span>`;
+const exImg=id=>window.EXIMG&&EXIMG[id];
+const thumb=id=>exImg(id)?`<img class="fth" src="img/${exImg(id)[exImg(id).length>1?1:0]}" data-fig="${esc(id)}" alt="" loading="lazy" decoding="async">`:window.FIG&&FIG.has(id)?FIG.svg(id,'fth'):`<span class="fth ph" style="--c:${MCOL[ex(id).muscle]||'#6b7280'}" aria-hidden="true">${esc(ex(id).name.charAt(0).toUpperCase())}</span>`;
 
 /* ---------- state + storage (all on this device) ---------- */
 const DEF={units:'kg',bar:20,rest:90,inc:2.5,custom:[],routines:[],bw:[],tests:[],testTargets:{},lastBackup:0};
@@ -549,7 +556,7 @@ function exInfo(id){
   const heavy=k==='wr'?Math.max(0,...all.map(s=>s.w||0)):0,bestVol=k==='wr'?Math.max(0,...all.map(s=>(s.w||0)*(s.r||0))):0;
   sheet(`<div class="shead"><h2>${esc(e.name)}</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div>
   <p class="muted" style="margin-top:-6px">${esc(e.muscle)} · ${KINDS[k]}</p>
-  ${window.FIG&&FIG.has(id)?`<div class="exfig"><svg id="exanim" viewBox="0 0 120 100" role="img" aria-label="${esc(e.name)} demonstration"></svg></div><div class="exmeta"><span><b>Equipment:</b> ${esc(FIG.info(id)[0])}</span></div><p style="margin:0 0 14px">${esc(FIG.info(id)[1])}</p>`:''}
+  ${exImg(id)?`<div class="exphoto" data-figbig="${esc(id)}">${exImg(id).map((f,n)=>`<img src="img/${f}" class="${n?'pk':''}" alt="${n?'':esc(e.name)+' demonstration'}" data-figbig="${esc(id)}">`).join('')}</div><div class="exmeta"><span><b>Equipment:</b> ${esc(FIG.info(id)?FIG.info(id)[0]:'')}</span></div><p style="margin:0 0 14px">${esc(FIG.info(id)?FIG.info(id)[1]:'')}</p>`:window.FIG&&FIG.has(id)?`<div class="exfig"><svg id="exanim" viewBox="0 0 120 100" role="img" aria-label="${esc(e.name)} demonstration"></svg></div><div class="exmeta"><span><b>Equipment:</b> ${esc(FIG.info(id)[0])}</span></div><p style="margin:0 0 14px">${esc(FIG.info(id)[1])}</p>`:''}
   ${hist.length?`<div class="tiles"><div class="tile"><small>${scoreLabel[k]}</small><span class="num">${esc(fmtScore(k,Math.max(...hist.map(h=>h.best))))}</span></div>
   ${k==='wr'?`<div class="tile"><small>Heaviest set</small><span class="num">${fmtW(heavy)} ${U()}</span></div><div class="tile"><small>Best set volume</small><span class="num">${big(toU(bestVol))}</span></div>`:''}
   <div class="tile"><small>Sessions · sets</small><span class="num">${hist.length} · ${all.length}</span></div></div>
@@ -723,6 +730,7 @@ function vPrefs(){
   <div class="row"><button class="btn" data-a="export">Download backup</button><button class="btn" data-a="copy">Copy backup text</button><label class="btn" style="display:inline-flex;align-items:center">Restore from file<input type="file" id="impf" accept=".json,application/json" hidden></label></div></div>
   <div class="card stack"><h3>Danger zone</h3><button class="btn ghost" data-a="wipe" style="color:var(--red)">Delete all data</button></div>
   ${window.AndroidBridge&&AndroidBridge.getVersionCode?`<div class="card row"><span style="flex:1">App version 1.${AndroidBridge.getVersionCode()}</span><button class="btn sm" data-a="checkupd">Check for updates</button></div>`:''}
+  <div class="card"><h3>About</h3><p class="small" style="margin:6px 0 0">Exercise illustrations: Exercise data by <a href="https://repdb.co" rel="nofollow" style="color:var(--ink)">RepDB (repdb.co)</a></p></div>
   <p class="small muted">${S.workouts.length} workouts · ${S.meta.custom.length} custom exercises · ${S.meta.routines.length} routines</p></div>`;
 }
 function doImport(txt){
@@ -892,6 +900,11 @@ document.addEventListener('change',ev=>{const t=ev.target;
   if(t.id==='barw')render();
   if(t.id==='impf'&&t.files[0]){t.files[0].text().then(doImport)}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#ov').hidden)close()});
+/* ---------- illustration fallback: if a picture is missing, use the drawn figure ---------- */
+document.addEventListener('error',ev=>{const t=ev.target;if(!t||t.tagName!=='IMG')return;
+  if(t.dataset.fig){const id=t.dataset.fig;t.outerHTML=window.FIG&&FIG.has(id)?FIG.svg(id,'fth'):`<span class="fth ph" style="--c:#5d636d" aria-hidden="true">${esc(ex(id).name.charAt(0))}</span>`}
+  else if(t.dataset.figbig){const box=t.closest('.exphoto');if(box&&box.isConnected){const id=box.dataset.figbig;box.outerHTML='<div class="exfig"><svg id="exanim" viewBox="0 0 120 100"></svg></div>';if(window.FIG)FIG.animate($('#exanim'),id)}}},true);
+
 /* ---------- drag to reorder exercises ---------- */
 document.addEventListener('pointerdown',e=>{
   const hnd=e.target.closest('.drag');if(!hnd||!S.active||e.button>0)return;
