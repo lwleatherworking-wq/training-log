@@ -292,3 +292,7 @@ weighted-pull-up-peak.webp
 weighted-pull-up-start.webp
 zercher-squat-peak.webp
 zercher-squat-start.webp
+machine-chest-fly-start.webp
+machine-chest-fly-peak.webp
+machine-bicep-curl-start.webp
+machine-bicep-curl-peak.webp
