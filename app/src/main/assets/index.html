@@ -55,7 +55,7 @@ nav a[aria-current]{color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,
 nav a.live::after{content:'';position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--bar);animation:pulse 1.6s infinite}
 @media(max-width:700px){
  .top{backdrop-filter:none;-webkit-backdrop-filter:none;background:light-dark(rgb(242 243 247/.97),rgb(11 12 15/.97))}
- nav{position:fixed;left:0;right:0;bottom:0;z-index:6;gap:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--bar);backdrop-filter:saturate(1.6) blur(16px);-webkit-backdrop-filter:saturate(1.6) blur(16px);border-top:1px solid var(--line)}
+ nav{position:fixed;left:0;right:0;bottom:0;z-index:6;gap:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);transform:translateZ(0)}
  nav a{flex:1;flex-direction:column;gap:3px;padding:7px 0 5px;font-size:11px;border-radius:14px;min-height:54px;justify-content:center}
  nav a svg{width:23px;height:23px}
  nav a[aria-current]{background:transparent}
@@ -133,6 +133,9 @@ textarea{min-height:84px;resize:vertical}
 .sect.row{display:flex;align-items:center}
 .plantoday{border-left:3px solid var(--acc)}
 .pds{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pd{font-size:13px;background:var(--soft);border-radius:8px;padding:4px 8px}.pd b{color:var(--mut);font-weight:600;margin-right:3px}
+#elist .lrow,#plist .lrow{content-visibility:auto;contain-intrinsic-size:auto 64px}
+#view.swiping{transition:none;will-change:transform}
+#view.settle{transition:transform .16s ease-out,opacity .16s ease-out}
 .kb nav{display:none!important}
 .kb #rest{bottom:auto!important;top:calc(10px + env(safe-area-inset-top))!important}
 .kb main{padding-bottom:45vh!important}
@@ -576,10 +579,14 @@ function vExercises(){
   <input type="search" id="eq" placeholder="Search ${Object.keys(EX).length} exercises" aria-label="Search exercises">
   <div class="chips">${['All',...MUSCLES].map(m=>`<button class="chip" data-a="exf" data-m="${m}" aria-pressed="${m===exFilter}">${m}</button>`).join('')}</div><div id="elist" class="list"></div></div>`;
 }
+let exChunk=0;
 function filterEx(){
   const el=$('#elist');if(!el)return;const q=($('#eq')?.value||'').toLowerCase(),ag=exAgg();
   const list=Object.values(EX).filter(e=>(exFilter==='All'||e.muscle===exFilter)&&(!q||e.name.toLowerCase().includes(q))).sort((a,b)=>(ag[b.id]?.n||0)-(ag[a.id]?.n||0)||a.name.localeCompare(b.name));
-  el.innerHTML=list.map(e=>{const a=ag[e.id];return `<button class="lrow" data-a="exinfo" data-id="${esc(e.id)}">${thumb(e.id)}<span class="t">${esc(e.name)}<small>${esc(e.muscle)} · ${KINDS[e.kind]}${a?` · done ${a.n}×`:''}${e.custom?' · custom':''}</small></span><span class="v">${a&&a.best?esc(fmtScore(e.kind,a.best)):''}</span></button>`}).join('')||'<div class="empty">No exercises match.</div>';
+  const row=e=>{const a=ag[e.id];return `<button class="lrow" data-a="exinfo" data-id="${esc(e.id)}">${thumb(e.id)}<span class="t">${esc(e.name)}<small>${esc(e.muscle)} · ${KINDS[e.kind]}${a?` · done ${a.n}×`:''}${e.custom?' · custom':''}</small></span><span class="v">${a&&a.best?esc(fmtScore(e.kind,a.best)):''}</span></button>`};
+  clearTimeout(exChunk);const first=list.slice(0,24);
+  el.innerHTML=first.map(row).join('')||'<div class="empty">No exercises match.</div>';;
+  if(list.length>24){const go=()=>{if(!el.isConnected)return;el.insertAdjacentHTML('beforeend',list.slice(24).map(row).join(''))};exChunk=setTimeout(()=>requestAnimationFrame(go),60)}
 }
 function exInfo(id){
   const e=ex(id),k=e.kind,hist=[];
@@ -726,20 +733,28 @@ function shareWorkout(w){
 
 
 
-/* ---------- swipe left/right to change tab ---------- */
-(()=>{let st=null;
+/* ---------- swipe left/right to change tab (page follows the finger) ---------- */
+(()=>{let st=null;const V=()=>$('#view');
   const sideScroll=el=>{for(let n=el;n&&n!==document.body;n=n.parentElement){if(n.scrollWidth>n.clientWidth+4){const o=getComputedStyle(n).overflowX;if(o==='auto'||o==='scroll')return true}}return false};
+  const idx=()=>TABS.findIndex(x=>x[0]===tab);
+  function setX(dx){const v=V(),i=idx(),edge=(dx>0&&i===0)||(dx<0&&i===TABS.length-1),x=edge?dx*.25:dx;
+    v.style.transform=`translate3d(${x}px,0,0)`;v.style.opacity=String(1-Math.min(Math.abs(x)/innerWidth,.5)*.6)}
+  function reset(anim){const v=V();if(anim){v.classList.add('settle');v.style.transform='';v.style.opacity='';setTimeout(()=>v.classList.remove('settle'),180)}else{v.style.transform='';v.style.opacity=''}v.classList.remove('swiping')}
   document.addEventListener('touchstart',e=>{st=null;if(e.touches.length!==1||!$('#ov').hidden)return;const t=e.touches[0],el=e.target;
-    if(t.clientX<28||t.clientX>innerWidth-28)return; // leave Android's back-gesture edges alone
-    if(el.closest('input,textarea,select,.drag,.rt[data-id],nav,canvas,svg,[data-noswipe],.chips')||sideScroll(el))return;
-    st={x:t.clientX,y:t.clientY,t:Date.now(),ok:true}},{passive:true});
-  document.addEventListener('touchmove',e=>{if(!st||!st.ok)return;const t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
-    if(Math.abs(dy)>30&&Math.abs(dy)>Math.abs(dx))st.ok=false},{passive:true});
-  document.addEventListener('touchend',e=>{if(!st||!st.ok)return;const t=e.changedTouches[0],dx=t.clientX-st.x,dy=t.clientY-st.y,dt=Date.now()-st.t;st=null;
-    if(dt>700||Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*2)return;
-    if(document.querySelector('.rtghost')||document.querySelector('.stack.reordering'))return;
-    const i=TABS.findIndex(x=>x[0]===tab),j=i+(dx<0?1:-1);if(j<0||j>=TABS.length)return;
-    swipeDir=dx<0?1:-1;location.hash=TABS[j][0]},{passive:true});
+    if(t.clientX<28||t.clientX>innerWidth-28)return;
+    if(el.closest('input,textarea,select,.drag,.rt[data-id],nav,canvas,[data-noswipe],.chips')||sideScroll(el))return;
+    st={x:t.clientX,y:t.clientY,t:Date.now(),mode:0,lx:t.clientX,lt:Date.now(),v:0}},{passive:true});
+  document.addEventListener('touchmove',e=>{if(!st||st.mode<0)return;const t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
+    if(st.mode===0){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){st.mode=-1;return}
+      if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*1.4){if(document.querySelector('.rtghost,.stack.reordering')){st.mode=-1;return}st.mode=1;V().classList.add('swiping')}else return}
+    e.preventDefault();const now=Date.now();st.v=(t.clientX-st.lx)/Math.max(1,now-st.lt);st.lx=t.clientX;st.lt=now;setX(t.clientX-st.x)},{passive:false});
+  const finish=e=>{if(!st)return;const s=st;st=null;if(s.mode!==1)return;
+    const t=e.changedTouches&&e.changedTouches[0],dx=(t?t.clientX:s.lx)-s.x,i=idx(),j=i+(dx<0?1:-1);
+    const go=(Math.abs(dx)>innerWidth*.18||(Math.abs(s.v)>.35&&Math.abs(dx)>25))&&j>=0&&j<TABS.length;
+    if(!go){reset(true);return}
+    const v=V();v.classList.remove('swiping');v.classList.add('settle');v.style.transform=`translate3d(${dx<0?-innerWidth*.35:innerWidth*.35}px,0,0)`;v.style.opacity='0';
+    setTimeout(()=>{v.classList.remove('settle');reset(false);swipeDir=dx<0?1:-1;location.hash=TABS[j][0]},140)};
+  document.addEventListener('touchend',finish);document.addEventListener('touchcancel',e=>{if(st&&st.mode===1)reset(true);st=null});
 })();
 /* ---------- hold and drag to reorder routine tiles ---------- */
 (()=>{let hold=null,drag=null,eat=false;
