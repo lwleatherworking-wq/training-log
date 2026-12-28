@@ -131,6 +131,8 @@ textarea{min-height:84px;resize:vertical}
 .sect.row{display:flex;align-items:center}
 .plantoday{border-left:3px solid var(--acc)}
 .pds{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pd{font-size:13px;background:var(--soft);border-radius:8px;padding:4px 8px}.pd b{color:var(--mut);font-weight:600;margin-right:3px}
+.saver{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
+.saver input{background:var(--card);border-color:var(--line)}
 .errbox{white-space:pre-wrap;font-size:12.5px;background:var(--soft);border-radius:10px;padding:10px;margin:6px 0 0;max-height:220px;overflow:auto}
 .pgrid{display:grid;grid-template-columns:40px 1fr 116px;gap:6px 8px;align-items:center}
 .pl{font-weight:600;font-size:14px}
@@ -498,9 +500,9 @@ function vIdle(){
 }
 const greet=()=>{const h=new Date().getHours();return h<12?'Morning. Ready to train?':h<18?'Afternoon. Ready to train?':'Evening. Ready to train?'};
 const defName=()=>{const h=new Date().getHours();return h<12?'Morning workout':h<18?'Afternoon workout':'Evening workout'};
-function startWorkout(items,name){
+function startWorkout(items,name,rid){
   if(S.active){toast('Finish or discard the current workout first');return}
-  S.active={id:uid(),name:name||defName(),start:Date.now(),notes:'',items};
+  S.active={id:uid(),name:name||defName(),start:Date.now(),notes:'',items,...(rid?{rid}:{})};
   save(1);location.hash='workout';readHash();render();window.scrollTo(0,0);
 }
 function tickClock(){const c=$('#clock');if(c&&S.active)c.textContent=fmtDur((Date.now()-S.active.start)/1000)}
@@ -910,7 +912,16 @@ const restSync=()=>{const l=Math.round((restEnd-Date.now())/1000);if(l>0)nat('re
 function beep(){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}try{if(!actx)return;[0,.25].forEach(t=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.25,actx.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+t+.2);o.connect(g).connect(actx.destination);o.start(actx.currentTime+t);o.stop(actx.currentTime+t+.22)})}catch(e){}}
 
 /* ---------- finishing ---------- */
+let finR=null;
+function asRoutine(act){
+  const items=act.items.map(it=>{const work=it.sets.filter(x=>!x.wu),done=work.filter(x=>hasVal(ex(it.ex).kind,x));if(!work.length)return null;
+    const tr=work.map(x=>x.tr).filter(Boolean),rr=done.map(x=>x.r).filter(Boolean).sort((p,q)=>p-q);
+    const reps=tr.length?tr[0]:rr.length?rr[Math.floor(rr.length/2)]:0;return reps?{ex:it.ex,sets:work.length,reps}:{ex:it.ex,sets:work.length}}).filter(Boolean);
+  const r=act.rid&&S.meta.routines.find(x=>x.id===act.rid);
+  const changed=!r||r.items.map(x=>x.ex).join()!==items.map(x=>x.ex).join()||r.items.map(x=>x.sets).join()!==items.map(x=>x.sets).join();
+  return items.length&&changed?{items,from:r||null,name:act.name}:null}
 function finish(){
+  finR=asRoutine(S.active);
   const a=clone(S.active);
   a.items=a.items.map(it=>({ex:it.ex,sets:it.sets.filter(s=>!s.wu&&hasVal(ex(it.ex).kind,s)).map(s=>{const o={...s};delete o.done;return o})})).filter(it=>it.sets.length);
   if(!a.items.length){toast('Log at least one set first',1);return}
@@ -919,7 +930,11 @@ function finish(){
   a.prs=prs.length;S.workouts.push(a);sortW();S.active=null;save(1);stopRest();focusKg=null;render();
   sheet(`<div class="shead"><h2>Workout done</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div>
   <div class="tiles"><div class="tile"><small>Time</small><span class="num">${fmtLen(a.end-a.start)}</span></div><div class="tile"><small>Sets</small><span class="num">${nSets(a)}</span></div><div class="tile"><small>Lifted (${U()})</small><span class="num">${big(toU(vol(a)))}</span></div><div class="tile"><small>New PRs</small><span class="num" style="color:var(--red)">${prs.length}</span></div></div>
-  ${prs.length?`<ul>${prs.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}<div class="row end" style="margin-top:14px"><button class="btn" data-a="sharew" data-id="${a.id}">Share</button><button class="btn primary" data-a="close">Done</button></div>`);
+  ${prs.length?`<ul>${prs.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}${finR?`<div class="saver"><div class="lbl" style="margin-bottom:6px">${finR.from?`You changed ${esc(finR.from.name)}. Keep this version?`:'Save this as a routine?'}</div>
+   <p class="small muted" style="margin:0 0 8px">${finR.items.map(x=>esc(ex(x.ex).name)).join(' · ')}</p>
+   <input type="text" id="frn" value="${esc(finR.from?finR.from.name+' (my version)':finR.name)}" aria-label="Routine name">
+   <div class="row" style="margin-top:8px;flex-wrap:wrap">${finR.from?`<button class="btn sm" data-a="updfr">Update ${esc(finR.from.name)}</button>`:''}<span style="flex:1"></span><button class="btn sm primary" data-a="savefr">Save as new routine</button></div></div>`:''}
+  <div class="row end" style="margin-top:14px"><button class="btn" data-a="sharew" data-id="${a.id}">Share</button><button class="btn primary" data-a="close">Done</button></div>`);
   autoBackup();
 }
 
@@ -931,9 +946,13 @@ document.addEventListener('click',ev=>{
   const W=id=>S.workouts.find(w=>w.id===id);
   switch(A){
   case 'start':startWorkout([]);break;
-  case 'startr':openR=null;{const r=S.meta.routines.find(r=>r.id===b.dataset.id);if(r)startWorkout(r.items.map(x=>({ex:x.ex,sets:Array.from({length:x.sets},()=>x.reps?{tr:x.reps}:{})})),r.name);break}
+  case 'startr':openR=null;{const r=S.meta.routines.find(r=>r.id===b.dataset.id);if(r)startWorkout(r.items.map(x=>({ex:x.ex,sets:Array.from({length:x.sets},()=>x.reps?{tr:x.reps}:{})})),r.name,r.id);break}
   case 'repeat':{const w=W(b.dataset.id);if(w)startWorkout(w.items.map(it=>({ex:it.ex,sets:it.sets.map(()=>({}))})),w.name);break}
   case 'pick':picker('active');break;
+  case 'savefr':{if(!finR)break;const n=($('#frn')?.value||'').trim()||finR.name;
+    if(S.meta.routines.some(r=>r.name.toLowerCase()===n.toLowerCase())){toast('You already have a routine called '+n+'. Pick another name.',1);break}
+    const r={id:uid(),name:n,items:finR.items,...(finR.from&&finR.from.note?{note:finR.from.note}:{})};S.meta.routines.push(r);finR=null;save(1);$('.saver')?.remove();render();toast(`Saved “${n}” to your routines`);break}
+  case 'updfr':{if(!finR||!finR.from)break;const r=S.meta.routines.find(x=>x.id===finR.from.id);if(r){r.items=finR.items;save(1);toast(`Updated ${r.name}`)}finR=null;$('.saver')?.remove();render();break}
   case 'swapex':swapI=+b.dataset.i;picker('swap');break;
   case 'pickex':if(pickMode==='swap'){swapTo(b.dataset.id);break}if(pickMode==='routine'){draft.items.push({ex:b.dataset.id,sets:3});editRoutine()}else{addToActive(b.dataset.id);close();render();setTimeout(()=>[...document.querySelectorAll('.exb')].pop()?.scrollIntoView({block:'center'}),30)}break;
   case 'pm':pickM=b.dataset.m;document.querySelectorAll('[data-a=pm]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.m===pickM));filterPick();break;
