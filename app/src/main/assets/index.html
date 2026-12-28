@@ -66,6 +66,8 @@ nav a.live::after{content:'';position:absolute;top:6px;right:8px;width:8px;heigh
 /* surfaces and controls */
 main{padding:22px 0 120px}
 main.enter>*{animation:rise .28s ease-out both}
+@keyframes fromR{from{opacity:0;transform:translateX(36px)}}@keyframes fromL{from{opacity:0;transform:translateX(-36px)}}
+main.enter.swl>*{animation:fromR .24s ease-out both}main.enter.swr>*{animation:fromL .24s ease-out both}
 .card{background:var(--card);border-radius:20px;padding:18px;box-shadow:var(--shadow)}
 .stack>*+*{margin-top:16px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.end{justify-content:flex-end}
@@ -395,14 +397,14 @@ function bestBefore(exId,before){const k=ex(exId).kind;let b=0;for(const w of S.
 
 /* ---------- navigation ---------- */
 const TABS=[['workout','Workout'],['history','History'],['exercises','Exercises'],['progress','Progress'],['routines','Routines'],['prefs','Settings']];
-let tab='workout',lastTab=null;
+let tab='workout',lastTab=null,swipeDir=0;
 function readHash(){const h=location.hash.slice(1);tab=TABS.some(t=>t[0]===h)?h:'workout'}
 const ICONS={workout:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',history:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',exercises:'<circle cx="12" cy="5" r="2"/><path d="M12 7.5v6M12 13.5l-3 6.5M12 13.5l3 6.5M6 10l6-1.5 6 1.5"/>',progress:'<path d="M5 20v-6M12 20V5M19 20v-10"/>',routines:'<rect x="5.5" y="4.5" width="13" height="16" rx="2.5"/><path d="M9 4.5h6v2.5H9zM9 11.5h6M9 15.5h4"/>',prefs:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'};
 function weekStreak(){const tw=weekStart(Date.now());let d=new Date(tw),n=0;if(!S.workouts.some(w=>w.start>=tw))d.setDate(d.getDate()-7);for(;;){const s0=d.getTime(),e=new Date(d);e.setDate(e.getDate()+7);if(S.workouts.some(w=>w.start>=s0&&w.start<e.getTime())){n++;d.setDate(d.getDate()-7)}else break}return n}
 function render(){
   $('#nav').innerHTML=TABS.map(([k,l])=>`<a href="#${k}" class="${k==='workout'&&S.active?'live':''}" ${k===tab?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg><span>${l}</span></a>`).join('');
   const v={workout:vWorkout,history:vHistory,exercises:vExercises,progress:vProgress,routines:vRoutines,prefs:vPrefs}[tab]();
-  $('#view').classList.toggle('enter',tab!==lastTab);lastTab=tab;
+  const vw=$('#view');vw.classList.toggle('enter',tab!==lastTab);vw.classList.toggle('swl',tab!==lastTab&&swipeDir===1);vw.classList.toggle('swr',tab!==lastTab&&swipeDir===-1);swipeDir=0;lastTab=tab;
   $('#view').innerHTML=(upd&&!updHidden?`<div class="upd" role="status"><b>Update available: version 1.${upd.n}</b><button class="btn sm ghost" data-a="updlater">Later</button><button class="btn sm primary" data-a="update">Update</button></div>`:'')+v;
   try{window.AndroidBridge&&AndroidBridge.keepScreenOn(!!S.active)}catch(e){}
   if(tab==='workout'){tickClock();drawBar(focusKg)}
@@ -723,6 +725,22 @@ function shareWorkout(w){
 
 
 
+
+/* ---------- swipe left/right to change tab ---------- */
+(()=>{let st=null;
+  const sideScroll=el=>{for(let n=el;n&&n!==document.body;n=n.parentElement){if(n.scrollWidth>n.clientWidth+4){const o=getComputedStyle(n).overflowX;if(o==='auto'||o==='scroll')return true}}return false};
+  document.addEventListener('touchstart',e=>{st=null;if(e.touches.length!==1||!$('#ov').hidden)return;const t=e.touches[0],el=e.target;
+    if(t.clientX<28||t.clientX>innerWidth-28)return; // leave Android's back-gesture edges alone
+    if(el.closest('input,textarea,select,.drag,.rt[data-id],nav,canvas,svg,[data-noswipe],.chips')||sideScroll(el))return;
+    st={x:t.clientX,y:t.clientY,t:Date.now(),ok:true}},{passive:true});
+  document.addEventListener('touchmove',e=>{if(!st||!st.ok)return;const t=e.touches[0],dx=t.clientX-st.x,dy=t.clientY-st.y;
+    if(Math.abs(dy)>30&&Math.abs(dy)>Math.abs(dx))st.ok=false},{passive:true});
+  document.addEventListener('touchend',e=>{if(!st||!st.ok)return;const t=e.changedTouches[0],dx=t.clientX-st.x,dy=t.clientY-st.y,dt=Date.now()-st.t;st=null;
+    if(dt>700||Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*2)return;
+    if(document.querySelector('.rtghost')||document.querySelector('.stack.reordering'))return;
+    const i=TABS.findIndex(x=>x[0]===tab),j=i+(dx<0?1:-1);if(j<0||j>=TABS.length)return;
+    swipeDir=dx<0?1:-1;location.hash=TABS[j][0]},{passive:true});
+})();
 /* ---------- hold and drag to reorder routine tiles ---------- */
 (()=>{let hold=null,drag=null,eat=false;
   const cancelHold=()=>{if(hold){clearTimeout(hold.t);hold=null}};
