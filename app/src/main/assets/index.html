@@ -510,7 +510,7 @@ function vIdle(){
   ${toolsCard()}
   </div>`;
 }
-const greet=()=>{const h=new Date().getHours();return h<12?'Morning. Ready to train?':h<18?'Afternoon. Ready to train?':'Evening. Ready to train?'};
+const greet=()=>'Ready to graft?';
 const defName=()=>{const h=new Date().getHours();return h<12?'Morning workout':h<18?'Afternoon workout':'Evening workout'};
 function startWorkout(items,name,rid){
   if(S.active){toast('Finish or discard the current workout first');return}
