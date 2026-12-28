@@ -148,8 +148,8 @@ textarea{min-height:84px;resize:vertical}
 .rt.on .rtm{color:inherit;opacity:.7}
 .rtn{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:16.5px;line-height:1.05}
 .rt{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.rt.lift{position:relative;z-index:30;box-shadow:0 14px 30px rgb(0 0 0/.25);transition:none;pointer-events:none}
-.rtg.sorting .rt:not(.lift){transition:transform .15s}
+.rtghost{position:fixed;z-index:40;margin:0;pointer-events:none;box-shadow:0 16px 34px rgb(0 0 0/.28);transition:none!important}
+.rt.rtph{opacity:.25;border-style:dashed}
 .rtnew{border-style:dashed;background:transparent;color:var(--mut)}
 .rtm{font-size:11.5px;color:var(--mut)}
 .rtd{grid-column:1/-1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;animation:rise .2s ease-out;scroll-margin:80px 0 96px}
@@ -725,33 +725,41 @@ function shareWorkout(w){
 
 /* ---------- hold and drag to reorder routine tiles ---------- */
 (()=>{let hold=null,drag=null,eat=false;
-  const end=()=>{clearTimeout(hold?.t);hold=null};
-  document.addEventListener('contextmenu',e=>{if(e.target.closest('.rt'))e.preventDefault()});
-  document.addEventListener('pointerdown',e=>{const t=e.target.closest('.rt[data-id]');if(!t||drag||e.button>0)return;
-    hold={t:setTimeout(()=>begin(t,e.clientX,e.clientY),380),x:e.clientX,y:e.clientY,el:t}});
-  function begin(t,x,y){hold=null;const g=t.closest('.rtg');if(!g)return;
-    g.querySelector('.rtd')?.remove();if(openR){openR=null;g.querySelectorAll('.rt.on').forEach(b=>b.classList.remove('on'))}
-    const r=t.getBoundingClientRect();drag={el:t,g,ox:x-r.left,oy:y-r.top,x,y};
-    t.classList.add('lift');g.classList.add('sorting');try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}
-    place()}
-  function place(){const d=drag,t=d.el;t.style.transform='none';const r=t.getBoundingClientRect();
-    t.style.transform=`translate(${d.x-d.ox-r.left}px,${d.y-d.oy-r.top}px) scale(1.06)`}
-  document.addEventListener('pointermove',e=>{
-    if(hold){if(Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>9)end();return}
-    if(!drag)return;e.preventDefault();drag.x=e.clientX;drag.y=e.clientY;
-    const t=drag.el;t.style.visibility='hidden';const under=document.elementFromPoint(e.clientX,e.clientY)?.closest('.rt[data-id]');t.style.visibility='';
-    if(under&&under!==t&&under.parentNode===drag.g){const ur=under.getBoundingClientRect(),tiles=[...drag.g.querySelectorAll('.rt[data-id]')];
-      const after=tiles.indexOf(under)>tiles.indexOf(t);drag.g.insertBefore(t,after?under.nextSibling:under)}
-    if(e.clientY<90)scrollBy(0,-12);else if(e.clientY>innerHeight-110)scrollBy(0,12);
-    place()},{passive:false});
-  document.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
-  const drop=()=>{end();if(!drag)return;const d=drag;drag=null;eat=true;setTimeout(()=>eat=false,350);
+  const cancelHold=()=>{if(hold){clearTimeout(hold.t);hold=null}};
+  function press(t,x,y){if(drag)return;cancelHold();hold={t:setTimeout(()=>begin(t,x,y),350),x,y}}
+  function begin(t,x,y){hold=null;const g=t.closest('.rtg');if(!g||!t.isConnected)return;
+    if(openR){openR=null;g.querySelector('.rtd')?.remove();g.querySelectorAll('.rt.on').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-expanded','false')})}
+    const r=t.getBoundingClientRect(),gh=t.cloneNode(true);
+    gh.className='rt rtghost';gh.removeAttribute('data-a');gh.removeAttribute('data-id');
+    Object.assign(gh.style,{width:r.width+'px',height:r.height+'px',left:r.left+'px',top:r.top+'px'});
+    document.body.appendChild(gh);t.classList.add('rtph');
+    drag={el:t,g,gh,ox:x-r.left,oy:y-r.top,x,y,last:null};
+    try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}
+    eat=true;follow()}
+  function follow(){const d=drag;d.gh.style.transform=`translate(${d.x-d.ox-parseFloat(d.gh.style.left)}px,${d.y-d.oy-parseFloat(d.gh.style.top)}px) scale(1.05)`}
+  function move(x,y){
+    if(hold){if(Math.hypot(x-hold.x,y-hold.y)>9)cancelHold();return}
+    if(!drag)return;drag.x=x;drag.y=y;follow();
+    const u=document.elementFromPoint(x,y)?.closest('.rt[data-id]');
+    if(u&&u!==drag.el&&u.parentNode===drag.g&&u!==drag.last){
+      const tiles=[...drag.g.querySelectorAll('.rt[data-id]')],a=tiles.indexOf(drag.el),b=tiles.indexOf(u);
+      drag.g.insertBefore(drag.el,b>a?u.nextSibling:u);drag.last=u}
+    else if(u===drag.el)drag.last=null;
+    if(y<90)scrollBy(0,-10);else if(y>innerHeight-110)scrollBy(0,10)}
+  function drop(){cancelHold();if(!drag){return}const d=drag;drag=null;
+    d.gh.remove();d.el.classList.remove('rtph');
     const ids=[...d.g.querySelectorAll('.rt[data-id]')].map(b=>b.dataset.id),R=S.meta.routines;
-    const moved=ids.join()!==R.map(r=>r.id).join();
-    S.meta.routines=ids.map(id=>R.find(r=>r.id===id)).filter(Boolean).concat(R.filter(r=>!ids.includes(r.id)));
-    d.el.classList.remove('lift');d.g.classList.remove('sorting');d.el.style.transform='';
-    if(moved){save(1);toast('Routine order saved')}render()};
-  document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
+    if(ids.join()!==R.map(r=>r.id).join()){S.meta.routines=ids.map(id=>R.find(r=>r.id===id)).filter(Boolean).concat(R.filter(r=>!ids.includes(r.id)));save(1);toast('Routine order saved')}
+    setTimeout(()=>{eat=false},400);render()}
+  // touch (phone)
+  document.addEventListener('touchstart',e=>{const t=e.target.closest('.rt[data-id]');if(!t||e.touches.length>1){cancelHold();return}const p=e.touches[0];press(t,p.clientX,p.clientY)},{passive:true});
+  document.addEventListener('touchmove',e=>{const p=e.touches[0];if(drag){e.preventDefault();move(p.clientX,p.clientY)}else if(hold)move(p.clientX,p.clientY)},{passive:false});
+  document.addEventListener('touchend',drop);document.addEventListener('touchcancel',drop);
+  // mouse (computer)
+  document.addEventListener('mousedown',e=>{if(e.button)return;const t=e.target.closest('.rt[data-id]');if(t)press(t,e.clientX,e.clientY)});
+  document.addEventListener('mousemove',e=>{if(drag||hold){if(drag)e.preventDefault();move(e.clientX,e.clientY)}});
+  document.addEventListener('mouseup',drop);
+  document.addEventListener('contextmenu',e=>{if(e.target.closest('.rt')||drag)e.preventDefault()});
   document.addEventListener('click',e=>{if(eat&&e.target.closest('.rtg')){e.stopPropagation();e.preventDefault()}},true);
 })();
 /* ---------- calendar planner ---------- */
