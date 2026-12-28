@@ -131,6 +131,9 @@ textarea{min-height:84px;resize:vertical}
 .sect.row{display:flex;align-items:center}
 .plantoday{border-left:3px solid var(--acc)}
 .pds{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pd{font-size:13px;background:var(--soft);border-radius:8px;padding:4px 8px}.pd b{color:var(--mut);font-weight:600;margin-right:3px}
+.kb nav{display:none!important}
+.kb #rest{bottom:auto!important;top:calc(10px + env(safe-area-inset-top))!important}
+.kb main{padding-bottom:45vh!important}
 .saver{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
 .saver input{background:var(--card);border-color:var(--line)}
 .errbox{white-space:pre-wrap;font-size:12.5px;background:var(--soft);border-radius:10px;padding:10px;margin:6px 0 0;max-height:220px;overflow:auto}
@@ -1057,6 +1060,16 @@ document.addEventListener('input',ev=>{
     s[k]=n==null?null:k==='w'?fromU(n):k==='r'||k==='s'?Math.round(n):n;if(s[k]==null)delete s[k];
     if(k==='w'){focusKg=s.w??null;drawBar(focusKg)}save()}
 });
+/* keyboard: hide the tab bar and keep the box being typed in visible */
+let fullH=innerHeight;
+const typing=el=>el&&el.matches&&el.matches('input:not([type=checkbox]):not([type=radio]),textarea,select');
+const keepVisible=()=>{const a=document.activeElement;if(!typing(a))return;const r=a.getBoundingClientRect(),vh=(window.visualViewport?visualViewport.height:innerHeight);
+  if(r.top<70||r.bottom>vh*.7)a.scrollIntoView({block:"center"})};
+function kbCheck(){const h=window.visualViewport?visualViewport.height:innerHeight;if(!typing(document.activeElement)&&h>fullH)fullH=h;
+  const kb=h<fullH*.8&&typing(document.activeElement);document.documentElement.classList.toggle('kb',kb);if(kb)setTimeout(keepVisible,50)}
+addEventListener('resize',kbCheck);window.visualViewport&&visualViewport.addEventListener('resize',kbCheck);
+document.addEventListener('focusin',ev=>{if(typing(ev.target)){setTimeout(kbCheck,120);setTimeout(()=>{kbCheck();keepVisible()},400)}});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!typing(document.activeElement))document.documentElement.classList.remove('kb')},120));
 document.addEventListener('focusin',ev=>{const t=ev.target;if(t.dataset?.k==='w'&&t.closest('.set')){const n=parseFloat((t.value||t.placeholder).replace(',','.'));if(!isNaN(n)){focusKg=fromU(n);drawBar(focusKg)}}});
 document.addEventListener('change',ev=>{const t=ev.target;
   if(t.id==='restsel'){S.meta.rest=+t.value;save(1)}
