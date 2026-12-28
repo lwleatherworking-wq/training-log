@@ -147,6 +147,7 @@ textarea{min-height:84px;resize:vertical}
 .rt.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
 .rt.on .rtm{color:inherit;opacity:.7}
 .rtn{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:16.5px;line-height:1.05}
+.rtnew{border-style:dashed;background:transparent;color:var(--mut)}
 .rtm{font-size:11.5px;color:var(--mut)}
 .rtd{grid-column:1/-1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px 12px;animation:rise .2s ease-out;scroll-margin:80px 0 96px}
 .rri{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:14.5px}
@@ -496,8 +497,8 @@ function vIdle(){
   <div class="hstats"><div><span class="num">${wk.length}</span><small>This week</small></div><div><span class="num">${big(toU(wk.reduce((a,w)=>a+vol(w),0)))}</span><small>${U()} lifted</small></div><div><span class="num">${weekStreak()}</span><small>Week streak</small></div></div>
   <button class="btn big" data-a="start" style="margin-top:18px">Start an empty workout</button></div>
   ${backupNudge()}
-  ${todayPlan()}${S.meta.routines.length?`<div class="sect row"><span style="flex:1">Start from a routine</span><button class="lnk" data-a="plan">${CAL_ICON}Plan in calendar</button></div>${routineList(false)}`:`<p class="muted">Tip: save your regular sessions in <a href="#routines">Routines</a> to start them in one tap.</p>`}
-  ${last?`<div class="card hl"><span class="small muted">Last workout · ${dfmt(last.start)}</span><h3>${esc(last.name)}</h3><p class="small muted" style="margin:4px 0 10px">${fmtLen(last.end-last.start)} · ${nSets(last)} set${nSets(last)===1?'':'s'} · ${big(toU(vol(last)))} ${U()}</p><p style="margin:0 0 10px">${esc(last.items.map(i=>i.sets.length+' × '+ex(i.ex).name).join(' · '))}</p><button class="btn sm" data-a="repeat" data-id="${last.id}">Repeat this workout</button></div>`:''}
+  ${todayPlan()}${S.meta.routines.length?`<div class="sect row"><span style="flex:1">Start from a routine</span><button class="lnk" data-a="plan">${CAL_ICON}Plan in calendar</button></div>${routineList(true)}`:`<p class="muted">Tip: save your regular sessions in <a href="#routines">Routines</a> to start them in one tap.</p>`}
+  ${last?`<div class="card hl"><span class="small muted">Last workout · ${dfmt(last.start)}</span><h3>${esc(last.name)}</h3><p class="small muted" style="margin:4px 0 10px">${fmtLen(last.end-last.start)} · ${nSets(last)} set${nSets(last)===1?'':'s'} · ${big(toU(vol(last)))} ${U()}</p><p style="margin:0 0 10px">${esc(last.items.map(i=>i.sets.length+' × '+ex(i.ex).name).join(' · '))}</p><div class="row"><button class="btn sm" data-a="repeat" data-id="${last.id}">Repeat this workout</button><button class="btn sm" data-a="w2r" data-id="${last.id}">Save as routine</button></div></div>`:''}
   ${toolsCard()}
   </div>`;
 }
@@ -813,7 +814,7 @@ function routineList(manage){
   return `<div class="rtg">${R.map(r=>{const op=r===o,n=r.items.reduce((t,x)=>t+x.sets,0);
     return `<button class="rt${op?' on':''}" data-a="rtog" data-id="${r.id}" aria-expanded="${op}"><span class="rtn">${esc(r.name)}</span><span class="rtm">${r.items.length} ex · ${n} sets</span></button>${op?`<div class="rtd">${r.items.map(x=>`<div class="rri">${thumb(x.ex)}<span>${esc(ex(x.ex).name)}</span><b>${x.sets}${x.reps?' × '+x.reps:' sets'}</b></div>`).join('')}
     ${r.note?`<p class="small muted" style="margin:8px 0 0">${esc(r.note)}</p>`:''}
-    <div class="row" style="margin-top:12px">${manage?`<button class="btn sm" data-a="editr" data-id="${r.id}">Edit</button><button class="btn sm ghost" data-a="delr" data-id="${r.id}">Delete</button>`:''}<span style="flex:1"></span><button class="btn primary" data-a="startr" data-id="${r.id}">Start workout</button></div></div>`:''}`}).join('')}</div>`;
+    <div class="row" style="margin-top:12px">${manage?`<button class="btn sm" data-a="editr" data-id="${r.id}">Edit</button><button class="btn sm ghost" data-a="delr" data-id="${r.id}">Delete</button>`:''}<span style="flex:1"></span><button class="btn primary" data-a="startr" data-id="${r.id}">Start workout</button></div></div>`:''}`}).join('')}<button class="rt rtnew" data-a="newr"><span class="rtn">+ New</span><span class="rtm">routine</span></button></div>`;
 }
 
 const FIVE=[['5×5 Compound',[['squat',5,5],['bench',5,5],['row',5,5],['ohp',5,5],['deadlift',5,5]],'Add 2.5 kg next session when you complete every set of 5 (5 kg on deadlift). Many people deadlift just 1 set of 5: tap Edit to change it.']];
@@ -923,6 +924,17 @@ function asRoutine(act){
   const r=act.rid&&S.meta.routines.find(x=>x.id===act.rid);
   const changed=!r||r.items.map(x=>x.ex).join()!==items.map(x=>x.ex).join()||r.items.map(x=>x.sets).join()!==items.map(x=>x.sets).join();
   return items.length&&changed?{items,from:r||null,name:act.name}:null}
+function w2rSheet(w){
+  const items=w.items.map(it=>{const rr=it.sets.map(x=>x.r).filter(Boolean).sort((p,q)=>p-q),reps=rr.length?rr[Math.floor(rr.length/2)]:0;
+    return reps?{ex:it.ex,sets:it.sets.length,reps}:{ex:it.ex,sets:it.sets.length}});
+  const taken=n=>S.meta.routines.some(r=>r.name.toLowerCase()===n.toLowerCase());
+  let n=w.name;if(taken(n))n=w.name+' (my version)';for(let k=2;taken(n);k++)n=`${w.name} (my version ${k})`;
+  finR={items,from:null,name:n};
+  sheet(`<div class="shead"><h2>Save as routine</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div>
+  <label class="lbl">Name<input type="text" id="frn" value="${esc(n)}"></label>
+  <div class="list" style="margin:12px 0">${items.map(x=>`<div class="rri">${thumb(x.ex)}<span>${esc(ex(x.ex).name)}</span><b>${x.sets}${x.reps?' × '+x.reps:' sets'}</b></div>`).join('')}</div>
+  <p class="small muted" style="margin:0">Rep targets come from the reps you did. You can change anything later in Routines.</p>
+  <div class="row end" style="margin-top:14px"><button class="btn ghost" data-a="close">Cancel</button><button class="btn primary" data-a="savefr" data-close="1">Save routine</button></div>`)}
 function finish(){
   finR=asRoutine(S.active);
   const a=clone(S.active);
@@ -954,7 +966,7 @@ document.addEventListener('click',ev=>{
   case 'pick':picker('active');break;
   case 'savefr':{if(!finR)break;const n=($('#frn')?.value||'').trim()||finR.name;
     if(S.meta.routines.some(r=>r.name.toLowerCase()===n.toLowerCase())){toast('You already have a routine called '+n+'. Pick another name.',1);break}
-    const r={id:uid(),name:n,items:finR.items,...(finR.from&&finR.from.note?{note:finR.from.note}:{})};S.meta.routines.push(r);finR=null;save(1);$('.saver')?.remove();render();toast(`Saved “${n}” to your routines`);break}
+    const r={id:uid(),name:n,items:finR.items,...(finR.from&&finR.from.note?{note:finR.from.note}:{})};S.meta.routines.push(r);finR=null;save(1);$('.saver')?.remove();if(b.dataset.close)close();render();toast(`Saved “${n}” to your routines`);break}
   case 'updfr':{if(!finR||!finR.from)break;const r=S.meta.routines.find(x=>x.id===finR.from.id);if(r){r.items=finR.items;save(1);toast(`Updated ${r.name}`)}finR=null;$('.saver')?.remove();render();break}
   case 'swapex':swapI=+b.dataset.i;picker('swap');break;
   case 'pickex':if(pickMode==='swap'){swapTo(b.dataset.id);break}if(pickMode==='routine'){draft.items.push({ex:b.dataset.id,sets:3});editRoutine()}else{addToActive(b.dataset.id);close();render();setTimeout(()=>[...document.querySelectorAll('.exb')].pop()?.scrollIntoView({block:'center'}),30)}break;
@@ -1019,11 +1031,11 @@ document.addEventListener('click',ev=>{
   case 'delw':confirmBox('Delete this workout from your history?','Delete',()=>{S.workouts=S.workouts.filter(w=>w.id!==b.dataset.id);save(1);render()});break;
   case 'editw':{const w=W(b.dataset.id);if(!w)return;sheet(`<div class="shead"><h2>Edit workout</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div><div class="stack"><label class="lbl">Name<input type="text" id="ewn" value="${esc(w.name)}"></label><label class="lbl">Notes<textarea id="ewt">${esc(w.notes||'')}</textarea></label><div class="row end"><button class="btn ghost" data-a="close">Cancel</button><button class="btn primary" data-a="savew" data-id="${w.id}">Save</button></div></div>`);break}
   case 'savew':{const w=W(b.dataset.id);w.name=$('#ewn').value.trim()||w.name;w.notes=$('#ewt').value;save(1);close();render();break}
-  case 'w2r':{const w=W(b.dataset.id);S.meta.routines.push({id:uid(),name:w.name,items:w.items.map(it=>({ex:it.ex,sets:it.sets.length}))});save(1);toast('Saved to Routines');break}
+  case 'w2r':{const w=W(b.dataset.id);if(w)w2rSheet(w);break}
   case 'starters':for(const r of [...FIVE,...STARTERS])if(!S.meta.routines.some(x=>x.name===r[0]))S.meta.routines.push(mkR(r));save(1);render();break;
   case 'newr':draft={id:uid(),name:'',items:[],isNew:true};editRoutine();break;
   case 'editr':{const r=S.meta.routines.find(r=>r.id===b.dataset.id);draft={...clone(r),isNew:false};editRoutine();break}
-  case 'delr':confirmBox('Delete this routine?','Delete',()=>{S.meta.routines=S.meta.routines.filter(r=>r.id!==b.dataset.id);save(1);render()});break;
+  case 'delr':confirmBox(`Delete ${esc((S.meta.routines.find(r=>r.id===b.dataset.id)||{}).name||'this routine')}? Your logged workouts aren't affected.`,'Delete',()=>{S.meta.routines=S.meta.routines.filter(r=>r.id!==b.dataset.id);save(1);render()});break;
   case 'pickr':draft.name=$('#rname').value;picker('routine');break;
   case 'backr':editRoutine();break;
   case 'rs-':draft.name=$('#rname').value;draft.items[i].sets=Math.max(1,draft.items[i].sets-1);editRoutine();break;
