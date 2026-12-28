@@ -101,11 +101,11 @@ textarea{min-height:84px;resize:vertical}
 .hero h2{font-size:36px;color:#fff}
 .hero p{margin:6px 0 16px;opacity:.7;font-size:15px}
 .hero .btn{background:#fff;color:#111318}
-.hero .wk b{background:rgb(255 255 255/.09)}.hero .wk b.on{background:#fff}.hero .wk b.today{outline:1.5px solid var(--acc);outline-offset:1px}.hero .wk{color:rgb(255 255 255/.55)}
+.hero .wk b{background:rgb(255 255 255/.08);color:rgb(255 255 255/.5)}.hero .wk b.on{background:var(--acc);color:#fff}.hero .wk b.today{box-shadow:inset 0 0 0 1.5px var(--acc);color:#fff}.hero .wk b.on.today{box-shadow:none}
 .hstats{display:flex;gap:22px;margin-top:16px}.hstats div{display:flex;flex-direction:column}.hstats .num{font-size:28px}.hstats small{opacity:.55;font-size:12px;font-weight:500}
-.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;text-align:center;font-size:12px;font-weight:600}
-.wk b{display:block;height:30px;border-radius:10px;background:var(--soft);margin-top:5px}
-.wk b.on{background:var(--ink)}.wk b.today{outline:1.5px solid var(--acc)}
+.wk{display:flex;gap:6px;margin:12px 0 4px}
+.wk b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--soft);color:var(--mut)}
+.wk b.on{background:var(--acc);color:#fff}.wk b.today{box-shadow:inset 0 0 0 1.5px var(--acc)}
 .rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .rcard{display:flex;flex-direction:column;gap:8px}
 .rcard p{margin:0;font-size:14px;color:var(--mut);flex:1}
@@ -501,7 +501,7 @@ function vIdle(){
   const last=S.workouts[0];
   return `<div class="stack">
   <div class="hero"><h2>${greet()}</h2><p>${wk.length?`${wk.length} workout${wk.length===1?'':'s'} done this week. Keep it rolling.`:'Nothing logged yet this week. Let\'s change that.'}</p>
-  <div class="wk">${days.map(d=>`<div>${d.l}<b class="${d.on?'on':''}${d.today?' today':''}"></b></div>`).join('')}</div>
+  <div class="wk" aria-label="This week">${days.map(d=>`<b class="${d.on?'on':''}${d.today?' today':''}" title="${d.on?'Trained':''}">${d.l}</b>`).join('')}</div>
   <div class="hstats"><div><span class="num">${wk.length}</span><small>This week</small></div><div><span class="num">${big(toU(wk.reduce((a,w)=>a+vol(w),0)))}</span><small>${U()} lifted</small></div><div><span class="num">${weekStreak()}</span><small>Week streak</small></div></div>
   <button class="btn big" data-a="start" style="margin-top:18px">Start an empty workout</button></div>
   ${backupNudge()}
