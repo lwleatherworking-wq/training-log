@@ -47,7 +47,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.TimeZone;
 
 /**
- * Hosts the Ironbook app. The whole app (HTML, fonts) is bundled inside the APK
+ * Hosts the Graft app. The whole app (HTML, fonts) is bundled inside the APK
  * under assets/ and served locally, so it works with no internet connection.
  * Workout data is kept in the app's private storage on the phone.
  *
@@ -319,7 +319,7 @@ public class MainActivity extends Activity {
             return out.toString();
         }
 
-        /** Reads back events this app made, plus any "Ironbook:" events, so problems can be seen. */
+        /** Reads back events this app made, plus any "Graft:" (or older "Ironbook:") events, so problems can be seen. */
         @JavascriptInterface
         public String calendarCheck(String idsJson) {
             JSONArray out = new JSONArray();
@@ -329,7 +329,7 @@ public class MainActivity extends Activity {
                     CalendarContract.Events.ACCOUNT_NAME, CalendarContract.Events.ACCOUNT_TYPE, CalendarContract.Events.CALENDAR_ID,
                     CalendarContract.Events._SYNC_ID, CalendarContract.Events.DIRTY, CalendarContract.Events.ORGANIZER};
             try (Cursor c = getContentResolver().query(CalendarContract.Events.CONTENT_URI, cols,
-                    CalendarContract.Events.TITLE + " LIKE 'Ironbook:%'", null, CalendarContract.Events.DTSTART)) {
+                    "(" + CalendarContract.Events.TITLE + " LIKE 'Graft:%' OR " + CalendarContract.Events.TITLE + " LIKE 'Ironbook:%')", null, CalendarContract.Events.DTSTART)) {
                 java.util.HashSet<Long> shown = new java.util.HashSet<>();
                 long now = System.currentTimeMillis();
                 Uri.Builder ib = CalendarContract.Instances.CONTENT_URI.buildUpon();
@@ -356,7 +356,7 @@ public class MainActivity extends Activity {
             return out.toString();
         }
 
-        /** Deletes every upcoming "Ironbook:" event (from the start of today), so re-planning never leaves doubles. */
+        /** Deletes every upcoming "Graft:" (or older "Ironbook:") event (from the start of today), so re-planning never leaves doubles. */
         @JavascriptInterface
         public int calendarClearUpcoming() {
             if (!hasCal()) return -1;
@@ -364,7 +364,7 @@ public class MainActivity extends Activity {
             d.set(java.util.Calendar.HOUR_OF_DAY, 0); d.set(java.util.Calendar.MINUTE, 0); d.set(java.util.Calendar.SECOND, 0); d.set(java.util.Calendar.MILLISECOND, 0);
             try {
                 return getContentResolver().delete(CalendarContract.Events.CONTENT_URI,
-                        CalendarContract.Events.TITLE + " LIKE 'Ironbook:%' AND " + CalendarContract.Events.DTSTART + ">=?",
+                        "(" + CalendarContract.Events.TITLE + " LIKE 'Graft:%' OR " + CalendarContract.Events.TITLE + " LIKE 'Ironbook:%') AND " + CalendarContract.Events.DTSTART + ">=?",
                         new String[]{String.valueOf(d.getTimeInMillis())});
             } catch (Exception ex) { return -1; }
         }
@@ -586,7 +586,7 @@ public class MainActivity extends Activity {
             byte[] bytes = Base64.decode(base64Png, Base64.DEFAULT);
             File dir = new File(getCacheDir(), "share");
             if (!dir.exists() && !dir.mkdirs()) throw new java.io.IOException("No share folder");
-            File f = new File(dir, "ironbook-workout.png");
+            File f = new File(dir, "graft-workout.png");
             try (FileOutputStream out = new FileOutputStream(f)) {
                 out.write(bytes);
             }
@@ -643,7 +643,7 @@ public class MainActivity extends Activity {
         try {
             Uri t = Uri.parse(tree);
             Uri parent = DocumentsContract.buildDocumentUriUsingTree(t, DocumentsContract.getTreeDocumentId(t));
-            Uri d = DocumentsContract.createDocument(cr, parent, "application/json", "Ironbook backup.json");
+            Uri d = DocumentsContract.createDocument(cr, parent, "application/json", "Graft backup.json");
             if (d == null) return false;
             prefs().edit().putString("doc", d.toString()).apply();
             try (OutputStream out = cr.openOutputStream(d, "wt")) {

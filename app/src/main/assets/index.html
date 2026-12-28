@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#15171c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Ironbook</title>
+<title>Graft</title>
 <style>
 @font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
@@ -308,7 +308,7 @@ img.fth{object-fit:cover;background:#fff}
 <header class="top"><div class="wrap">
 <div class="brand">
 <span class="logo"><svg width="22" height="15" viewBox="0 0 34 22" aria-hidden="true"><rect x="0" y="9" width="34" height="4" rx="1.5" fill="#fff"/><rect x="4" y="1" width="5" height="20" rx="2" fill="#fff"/><rect x="25" y="1" width="5" height="20" rx="2" fill="#fff"/><rect x="10" y="4" width="3" height="14" rx="1.5" fill="#e0582f"/><rect x="21" y="4" width="3" height="14" rx="1.5" fill="#e0582f"/></svg></span>
-<h1>Ironbook</h1><span id="sync">Saved on this device</span>
+<h1>Graft</h1><span id="sync">Saved on this device</span>
 </div>
 <nav id="nav" aria-label="Sections"></nav>
 </div></header>
@@ -709,7 +709,7 @@ function shareWorkout(w){
   const go=()=>{const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
     x.fillStyle='#111318';x.fillRect(0,0,1080,1350);
     x.fillStyle='#e0582f';x.fillRect(80,92,48,8);
-    x.fillStyle='#8f96a3';x.font='600 32px Inter,sans-serif';x.textBaseline='middle';x.fillText('Ironbook',144,97);
+    x.fillStyle='#8f96a3';x.font='600 32px Inter,sans-serif';x.textBaseline='middle';x.fillText('Graft',144,97);
     x.textBaseline='alphabetic';let fs=112;x.fillStyle='#fff';do{x.font=`700 ${fs}px "Barlow Condensed",sans-serif`;fs-=4}while(x.measureText(w.name).width>920&&fs>60);
     x.fillText(w.name,80,240);
     x.fillStyle='#8f96a3';x.font='500 34px Inter,sans-serif';x.fillText(new Date(w.start).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}),80,300);
@@ -817,7 +817,7 @@ function planSheet(){
   const can=!!(window.AndroidBridge&&AndroidBridge.calendarAdd);
   const opts=v=>`<option value="">Rest</option>${S.meta.routines.map(r=>`<option value="${r.id}"${r.id===v?' selected':''}>${esc(r.name)}</option>`).join('')}`;
   sheet(`<div class="shead"><h2>Plan in calendar</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div>
-  <p class="small muted" style="margin:0 0 12px">Pick a routine for each day. Ironbook adds them to your phone's calendar as repeating events with a reminder.</p>
+  <p class="small muted" style="margin:0 0 12px">Pick a routine for each day. Graft adds them to your phone's calendar as repeating events with a reminder.</p>
   <div class="pgrid">${d.days.map((x,i)=>`<label class="pl">${WD[i]}</label><select id="pr${i}" class="inp">${opts(x.r)}</select><input id="pt${i}" class="inp" type="time" value="${x.t||'18:00'}">`).join('')}</div>
   <div class="pform">
    <label>Starting<input id="pstart" class="inp" type="date" value="${d.start}"></label>
@@ -826,15 +826,15 @@ function planSheet(){
    <label>Reminder<select id="prem" class="inp">${[[-1,'None'],[0,'At start'],[15,'15 min before'],[30,'30 min before'],[60,'1 hour before'],[120,'2 hours before']].map(([n,l])=>`<option value="${n}"${n==d.remind?' selected':''}>${l}</option>`).join('')}</select></label>
    ${can?`<label class="wide">Calendar<select id="pcal" class="inp">${cals?cals.map(c=>`<option value="${c.id}"${c.id==S.meta.planCal?' selected':''}>${esc(c.name)}${c.account&&c.account!==c.name?' · '+esc(c.account):''}</option>`).join(''):'<option>Waiting for permission…</option>'}</select></label>`:''}
   </div>
-  ${pl&&pl.ids&&pl.ids.length?`<p class="small muted" style="margin:12px 0 0">This replaces the workouts Ironbook put in your calendar before.</p>`:''}
-  ${can?'':`<p class="small muted" style="margin:12px 0 0">Adding to your calendar works in the Ironbook app on your phone.</p>`}
+  ${pl&&pl.ids&&pl.ids.length?`<p class="small muted" style="margin:12px 0 0">This replaces the workouts Graft put in your calendar before.</p>`:''}
+  ${can?'':`<p class="small muted" style="margin:12px 0 0">Adding to your calendar works in the Graft app on your phone.</p>`}
   <div class="row" style="margin-top:16px;flex-wrap:wrap">${can?`<button class="btn ghost sm" data-a="calcheck">Check calendar</button>`:''}${pl&&pl.ids&&pl.ids.length?`<button class="btn ghost sm" data-a="planclear">Remove</button>`:''}<span style="flex:1"></span><button class="btn primary" data-a="plansave">Add to calendar</button></div>
 `);
   if(can&&!cals)nat('calendars');
 }
 window.__calAppDone=n=>{toast(n?`Opened ${n} workout${n===1?'':'s'} in your calendar app`:'Nothing was opened',!n)};
 window.__calReady=(ok,list)=>{
-  if(!ok){toast('Ironbook needs calendar access to add workouts',true);return}
+  if(!ok){toast('Graft needs calendar access to add workouts',true);return}
   cals=JSON.parse(list);const sel=$('#pcal');if(!sel)return;
   if(!cals.length){sel.innerHTML='<option>No calendar found</option>';return}
   const pick=S.meta.planCal&&cals.some(c=>c.id==S.meta.planCal)?S.meta.planCal:(cals.find(c=>c.primary)||cals[0]).id;
@@ -844,14 +844,14 @@ function planEvents(pl){
   const st=pday(pl.start),ev=[];
   pl.days.forEach((x,i)=>{if(!x.r)return;const r=S.meta.routines.find(r=>r.id===x.r);if(!r)return;
     const d=new Date(st);d.setDate(d.getDate()+((i+1)%7-d.getDay()+7)%7);const [h,m]=x.t.split(':').map(Number);d.setHours(h,m,0,0);
-    ev.push({title:'Ironbook: '+r.name,notes:r.items.map(it=>`${ex(it.ex).name} ${it.sets}${it.reps?'×'+it.reps:' sets'}`).join('\n')+(r.note?'\n\n'+r.note:''),start:d.getTime(),mins:pl.mins,weeks:pl.weeks,remind:pl.remind})});
+    ev.push({title:'Graft: '+r.name,notes:r.items.map(it=>`${ex(it.ex).name} ${it.sets}${it.reps?'×'+it.reps:' sets'}`).join('\n')+(r.note?'\n\n'+r.note:''),start:d.getTime(),mins:pl.mins,weeks:pl.weeks,remind:pl.remind})});
   return ev;
 }
 function planSave(){
   const days=WD.map((_,i)=>({r:$('#pr'+i).value,t:$('#pt'+i).value||'18:00'}));
   if(!days.some(x=>x.r)){toast('Pick a routine for at least one day',true);return}
   const pl={days,start:$('#pstart').value||ymd(new Date()),weeks:+$('#pweeks').value,mins:+$('#pmins').value,remind:+$('#prem').value};
-  if(!(window.AndroidBridge&&AndroidBridge.calendarAdd)){toast('Adding to your calendar works in the Ironbook app on your phone',true);return}
+  if(!(window.AndroidBridge&&AndroidBridge.calendarAdd)){toast('Adding to your calendar works in the Graft app on your phone',true);return}
   if(window.__viaApp){window.__viaApp=0;const ev=planEvents(pl);if(!AndroidBridge.calendarAddViaApp){toast('Update the app first',true);return}const o=S.meta.plan&&S.meta.plan.ids||[];if(o.length)nat('calendarRemove',JSON.stringify(o));nat('calendarClearUpcoming');S.meta.plan=Object.assign(pl,{ids:[],viaApp:true});save(1);close();render();AndroidBridge.calendarAddViaApp(JSON.stringify(ev));return}
   const cal=$('#pcal')&&+$('#pcal').value;if(!cal){toast(cals?'No calendar to add to':'Allow calendar access first',true);if(!cals)nat('calendars');return}
   const ev=planEvents(pl);
@@ -869,13 +869,13 @@ function planSave(){
 }
 
 function calCheck(){
-  if(!(window.AndroidBridge&&AndroidBridge.calendarCheck)){toast('This check works in the Ironbook app on your phone',true);return}
+  if(!(window.AndroidBridge&&AndroidBridge.calendarCheck)){toast('This check works in the Graft app on your phone',true);return}
   const pl=S.meta.plan||{},mine=pl.ids||[];let rows=[];try{rows=JSON.parse(nat('calendarCheck',JSON.stringify(mine))||'[]')}catch(e){}
   const err=rows.find(r=>r.error),live=rows.filter(r=>!r.error&&!r.deleted),gone=mine.filter(id=>!rows.some(r=>r.id==id&&!r.deleted));
   const ver=window.AndroidBridge.getVersionCode?'1.'+AndroidBridge.getVersionCode():'?';
-  const lines=[`App version ${ver}`,`Ironbook saved ${mine.length} event id${mine.length===1?'':'s'}: ${mine.join(', ')||'none'}`,`Chosen calendar id: ${S.meta.planCal||'none'}`,'',
-   `Found ${live.length} Ironbook event${live.length===1?'':'s'} in the phone's calendar:`,
-   ...live.map(r=>`• ${r.title.replace('Ironbook: ','')} · ${dfmt(r.start,{weekday:'short',day:'numeric',month:'short'})} ${new Date(r.start).toTimeString().slice(0,5)} · ${r.rrule||'once'} · in "${r.cal}" id ${r.id}${r.shown===undefined?'':r.shown?' · shows in calendar':' · NOT SHOWING in calendar'}${r.synced===undefined?'':r.synced?' · uploaded to Google':' · waiting to upload'+(r.org?'':' (no organiser)')}`),
+  const lines=[`App version ${ver}`,`Graft saved ${mine.length} event id${mine.length===1?'':'s'}: ${mine.join(', ')||'none'}`,`Chosen calendar id: ${S.meta.planCal||'none'}`,'',
+   `Found ${live.length} Graft event${live.length===1?'':'s'} in the phone's calendar:`,
+   ...live.map(r=>`• ${r.title.replace(/^(Graft|Graft): /,'')} · ${dfmt(r.start,{weekday:'short',day:'numeric',month:'short'})} ${new Date(r.start).toTimeString().slice(0,5)} · ${r.rrule||'once'} · in "${r.cal}" id ${r.id}${r.shown===undefined?'':r.shown?' · shows in calendar':' · NOT SHOWING in calendar'}${r.synced===undefined?'':r.synced?' · uploaded to Google':' · waiting to upload'+(r.org?'':' (no organiser)')}`),
    ...rows.filter(r=>r.deleted).map(r=>`• deleted: ${r.title} id ${r.id}`),
    gone.length?`\nMissing ids: ${gone.join(', ')}`:'',err?`\nError: ${err.error}`:''];
   sheet(`<div class="shead"><h2>Calendar check</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div>
@@ -944,7 +944,7 @@ function vPrefs(){
 }
 function doImport(txt){
   let j;try{j=JSON.parse(txt)}catch(e){toast('That file isn\'t a valid backup',1);return}
-  if(!j||!Array.isArray(j.workouts)||!j.meta){toast('That file isn\'t an Ironbook backup',1);return}
+  if(!j||!Array.isArray(j.workouts)||!j.meta){toast('That file isn\'t a Graft backup',1);return}
   confirmBox(`Replace everything on this device with the backup (${j.workouts.length} workouts)?`,'Restore',()=>{S={meta:{...clone(DEF),...j.meta},workouts:j.workouts,active:j.active||null};sortW();rebuildEx();save(1);render();toast('Backup restored');autoBackup()});
 }
 
@@ -1122,7 +1122,7 @@ document.addEventListener('click',ev=>{
   case 'saver':{draft.name=$('#rname').value.trim();if(!draft.name){toast('Name the routine',1);return}if(!draft.items.length){toast('Add at least one exercise',1);return}
     const {isNew,...r}=draft,k=S.meta.routines.findIndex(x=>x.id===r.id);k<0?S.meta.routines.push(r):S.meta.routines[k]=r;draft=null;pickMode='active';save(1);close();render();break}
   case 'units':S.meta.units=b.dataset.u;save(1);render();break;
-  case 'export':{if(window.AndroidBridge){AndroidBridge.saveBackup(JSON.stringify(S,null,1),`ironbook-backup-${new Date().toLocaleDateString('en-CA')}.json`);break}const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=`ironbook-backup-${new Date().toLocaleDateString('en-CA')}.json`;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Backup downloaded');break}
+  case 'export':{if(window.AndroidBridge){AndroidBridge.saveBackup(JSON.stringify(S,null,1),`graft-backup-${new Date().toLocaleDateString('en-CA')}.json`);break}const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=`graft-backup-${new Date().toLocaleDateString('en-CA')}.json`;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Backup downloaded');break}
   case 'copy':navigator.clipboard.writeText(JSON.stringify(S)).then(()=>toast('Backup copied — paste it somewhere safe'),()=>toast('Copy was blocked here',1));break;
   case 'wipe':confirmBox('Delete every workout, routine and custom exercise on this device? This can\'t be undone.','Delete all',()=>{S={meta:clone(DEF),workouts:[],active:null};rebuildEx();save(1);render()});break;
   case 'ok':{const f=pend;pend=null;close();f&&f();break}

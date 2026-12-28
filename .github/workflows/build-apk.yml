@@ -26,7 +26,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon -PbuildNumber=${{ github.run_number }} 2>&1 | tee build.log; test ${PIPESTATUS[0]} -eq 0
-          cp app/build/outputs/apk/debug/app-debug.apk Ironbook.apk
+          cp app/build/outputs/apk/debug/app-debug.apk Graft.apk
 
       - name: Report build errors
         if: failure()
@@ -36,13 +36,13 @@ jobs:
       - name: Keep a copy with this run
         uses: actions/upload-artifact@v4
         with:
-          name: Ironbook-apk
-          path: Ironbook.apk
+          name: Graft-apk
+          path: Graft.apk
 
       - name: Publish to the Releases page
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-${{ github.run_number }}" Ironbook.apk \
-            --title "Ironbook build ${{ github.run_number }}" \
-            --notes "On your Android phone: tap Ironbook.apk below to download it, then open it to install."
+          gh release create "build-${{ github.run_number }}" Graft.apk \
+            --title "Graft build ${{ github.run_number }}" \
+            --notes "On your Android phone: tap Graft.apk below to download it, then open it to install."
