@@ -439,6 +439,7 @@ function exBlock(it,i){
 }
 function exMenu(i){const a=S.active,it=a.items[i],e=ex(it.ex),nx=a.items[i+1];
   sheet(`<div class="shead"><h2>${esc(e.name)}</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div><div class="list">
+  <button class="lrow" data-a="swapex" data-i="${i}"><span class="t">Swap exercise<small>${it.sets.some(x=>x.done&&!x.wu)?'Pick a replacement. Sets you\'ve already ticked stay with ${esc(e.name)}.':'Same sets and rep targets, different exercise'}</small></span></button>
   ${e.kind==='wr'?`<button class="lrow" data-a="warmup" data-i="${i}"><span class="t">Add warm-up sets<small>Worked out from your working weight. They aren't counted in your stats.</small></span></button>`:''}
   ${nx?`<button class="lrow" data-a="link" data-i="${i}"><span class="t">${it.link?'Unlink superset':'Superset with '+esc(ex(nx.ex).name)}<small>${it.link?'Rest after every set again':'Alternate sets between the two, rest after each pair'}</small></span></button>`:''}
   ${i>0?`<button class="lrow" data-a="up" data-i="${i}"><span class="t">Move up</span></button>`:''}
@@ -873,20 +874,30 @@ function confirmBox(msg,ok,fn){pend=fn;sheet(`<h2 style="font-size:26px">${esc(m
 let toastT=0;function toast(t,bad){const e=$('#toast');e.textContent=t;e.classList.toggle('bad',!!bad);e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,2800)}
 function picker(mode){
   pickMode=mode;
-  sheet(`<div class="shead"><h2>Add exercise</h2><button class="ib" data-a="${mode==='routine'?'backr':'close'}" aria-label="Close">✕</button></div>
+  const sw=mode==='swap'&&S.active&&S.active.items[swapI];if(sw)pickM=ex(sw.ex).muscle||'All';
+  sheet(`<div class="shead"><h2>${sw?'Swap '+esc(ex(sw.ex).name):'Add exercise'}</h2><button class="ib" data-a="${mode==='routine'?'backr':'close'}" aria-label="Close">✕</button></div>
   <input type="search" id="pq" placeholder="Search exercises" aria-label="Search exercises">
   <div class="chips" style="margin:10px 0">${['All',...MUSCLES].map(m=>`<button class="chip" data-a="pm" data-m="${m}" aria-pressed="${m===pickM}">${m}</button>`).join('')}</div>
   <div id="plist" class="list"></div><button class="btn" style="margin-top:12px;width:100%" data-a="newex">Can't find it? Create a custom exercise</button>`);
   filterPick();setTimeout(()=>$('#pq')?.focus(),50);
 }
 function filterPick(){const el=$('#plist');if(!el)return;const q=($('#pq')?.value||'').toLowerCase(),ag=exAgg();
-  el.innerHTML=Object.values(EX).filter(e=>(pickM==='All'||e.muscle===pickM)&&(!q||e.name.toLowerCase().includes(q))).sort((a,b)=>(ag[b.id]?.n||0)-(ag[a.id]?.n||0)||a.name.localeCompare(b.name)).map(e=>`<button class="lrow" data-a="pickex" data-id="${esc(e.id)}">${thumb(e.id)}<span class="t">${esc(e.name)}<small>${esc(e.muscle)}${ag[e.id]?` · done ${ag[e.id].n}×`:''}</small></span><span class="v">+</span></button>`).join('')||'<p class="muted">No match. Create it as a custom exercise below.</p>'}
+  const cur=pickMode==='swap'&&S.active&&S.active.items[swapI]?S.active.items[swapI].ex:null;
+  el.innerHTML=Object.values(EX).filter(e=>e.id!==cur&&(pickM==='All'||e.muscle===pickM)&&(!q||e.name.toLowerCase().includes(q))).sort((a,b)=>(ag[b.id]?.n||0)-(ag[a.id]?.n||0)||a.name.localeCompare(b.name)).map(e=>`<button class="lrow" data-a="pickex" data-id="${esc(e.id)}">${thumb(e.id)}<span class="t">${esc(e.name)}<small>${esc(e.muscle)}${ag[e.id]?` · done ${ag[e.id].n}×`:''}</small></span><span class="v">${pickMode==='swap'?'⇄':'+'}</span></button>`).join('')||'<p class="muted">No match. Create it as a custom exercise below.</p>'}
 let newExReturn=null;
 function newExForm(ret){newExReturn=ret;sheet(`<div class="shead"><h2>New exercise</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div>
   <div class="stack"><label class="lbl">Name<input type="text" id="nxn" value="${esc($('#pq')?.value||'')}" placeholder="e.g. Landmine press"></label>
   <label class="lbl">Muscle group<select id="nxm">${MUSCLES.map(m=>`<option>${m}</option>`).join('')}</select></label>
   <label class="lbl">What you record<select id="nxk">${Object.entries(KINDS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
   <div class="row end"><button class="btn ghost" data-a="close">Cancel</button><button class="btn primary" data-a="savex">Create</button></div></div>`);setTimeout(()=>$('#nxn')?.focus(),50)}
+let swapI=-1;
+function swapTo(id){const a=S.active,it=a.items[swapI];if(!it)return;const old=ex(it.ex).name;
+  const done=it.sets.filter(x=>x.done&&!x.wu),left=it.sets.filter(x=>!x.done&&!x.wu);
+  const fresh=(left.length?left:it.sets.filter(x=>!x.wu)).map(x=>x.tr?{tr:x.tr}:{});
+  if(!fresh.length)fresh.push({});
+  const nw={ex:id,sets:fresh};if(it.link)nw.link=it.link;
+  if(done.length){it.sets=done;delete it.link;a.items.splice(swapI+1,0,nw)}else a.items[swapI]=nw;
+  pickMode='active';pickM='All';save();close();render();toast(`Swapped ${old} for ${ex(id).name}`)}
 function addToActive(id){const p=lastSets(id,S.active.id),n=Math.max(1,Math.min(p.length||3,8));S.active.items.push({ex:id,sets:Array.from({length:n},()=>({}))});save()}
 
 /* ---------- rest timer ---------- */
@@ -923,12 +934,13 @@ document.addEventListener('click',ev=>{
   case 'startr':openR=null;{const r=S.meta.routines.find(r=>r.id===b.dataset.id);if(r)startWorkout(r.items.map(x=>({ex:x.ex,sets:Array.from({length:x.sets},()=>x.reps?{tr:x.reps}:{})})),r.name);break}
   case 'repeat':{const w=W(b.dataset.id);if(w)startWorkout(w.items.map(it=>({ex:it.ex,sets:it.sets.map(()=>({}))})),w.name);break}
   case 'pick':picker('active');break;
-  case 'pickex':if(pickMode==='routine'){draft.items.push({ex:b.dataset.id,sets:3});editRoutine()}else{addToActive(b.dataset.id);close();render();setTimeout(()=>[...document.querySelectorAll('.exb')].pop()?.scrollIntoView({block:'center'}),30)}break;
+  case 'swapex':swapI=+b.dataset.i;picker('swap');break;
+  case 'pickex':if(pickMode==='swap'){swapTo(b.dataset.id);break}if(pickMode==='routine'){draft.items.push({ex:b.dataset.id,sets:3});editRoutine()}else{addToActive(b.dataset.id);close();render();setTimeout(()=>[...document.querySelectorAll('.exb')].pop()?.scrollIntoView({block:'center'}),30)}break;
   case 'pm':pickM=b.dataset.m;document.querySelectorAll('[data-a=pm]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.m===pickM));filterPick();break;
   case 'exf':exFilter=b.dataset.m;document.querySelectorAll('[data-a=exf]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.m===exFilter));filterEx();break;
   case 'newex':newExForm($('#plist')?pickMode:'list');break;
   case 'savex':{const n=$('#nxn').value.trim();if(!n){toast('Give it a name',1);return}const e={id:'c_'+uid(),name:n,muscle:$('#nxm').value,kind:$('#nxk').value};S.meta.custom.push(e);rebuildEx();save();
-    if(newExReturn==='active'&&S.active){addToActive(e.id);close();render()}else if(newExReturn==='routine'&&draft){draft.items.push({ex:e.id,sets:3});editRoutine()}else{close();render()}toast('Exercise created');break}
+    if(newExReturn==='swap'&&S.active){swapTo(e.id)}else if(newExReturn==='active'&&S.active){addToActive(e.id);close();render()}else if(newExReturn==='routine'&&draft){draft.items.push({ex:e.id,sets:3});editRoutine()}else{close();render()}toast('Exercise created');break}
   case 'delex':confirmBox('Delete this custom exercise? Logged sets stay in your history.','Delete',()=>{S.meta.custom=S.meta.custom.filter(e=>e.id!==b.dataset.id);rebuildEx();save();render()});break;
   case 'exinfo':exInfo(b.dataset.id);break;
   case 'tick':{const it=a.items[i],s=it.sets[j];s.done=!s.done;if(s.done){const k=ex(it.ex).kind,p=lastSets(it.ex,a.id),n=it.sets.slice(0,j).filter(x=>!x.wu).length,pv=s.wu?{}:(p[n]||p[p.length-1]||{});
@@ -1004,7 +1016,7 @@ document.addEventListener('click',ev=>{
   case 'copy':navigator.clipboard.writeText(JSON.stringify(S)).then(()=>toast('Backup copied — paste it somewhere safe'),()=>toast('Copy was blocked here',1));break;
   case 'wipe':confirmBox('Delete every workout, routine and custom exercise on this device? This can\'t be undone.','Delete all',()=>{S={meta:clone(DEF),workouts:[],active:null};rebuildEx();save(1);render()});break;
   case 'ok':{const f=pend;pend=null;close();f&&f();break}
-  case 'close':if(pickMode==='routine')pickMode='active';draft=null;close();break;
+  case 'close':if(pickMode==='routine'||pickMode==='swap')pickMode='active';draft=null;close();break;
   case 'update':AndroidBridge.openUrl(upd.url);toast('Downloading. When it finishes, open the file and tap Update.');break;
   case 'updlater':updHidden=true;render();break;
   case 'checkupd':checkUpdate(true);break;
