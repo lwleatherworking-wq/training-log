@@ -1,9 +1,9 @@
 /* Graft changelog, newest first. Version 1.N = GitHub build N. */
 window.CHANGELOG = [
- { v: 49, date: '29 Dec 2026', items: [
+ { v: 51, date: '29 Dec 2026', items: [
   'Health Connect: Settings → Health Connect → Connect. Finished workouts and bodyweight are sent to Android\'s health store automatically, and there\'s a button to send all your past data.',
   'New Activity card on the Progress tab: steps today, your 7-day average with a bar for each day, and your latest resting heart rate from Health Connect.',
-  'Needs Android 8 or newer.'] },
+  'Needs Android 8 or newer. (Build 1.49 failed and 1.50 updated the build tools for Health Connect.)'] },
  { v: 48, date: '29 Dec 2026', items: [
   'Tap the "Last workout" card on the Workout tab to see the whole workout: every set, warm-ups, effort, notes, best set, estimated 1RM, volume and PRs.'] },
  { v: 47, date: '29 Dec 2026', items: [

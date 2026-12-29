@@ -2,11 +2,11 @@
 
 Version 1.N is GitHub build N. The app shows this list under Settings → What's new.
 
-## 1.49 · 29 Dec 2026
+## 1.51 · 29 Dec 2026
 
 - Health Connect: Settings → Health Connect → Connect. Finished workouts and bodyweight are sent to Android's health store automatically, and there's a button to send all your past data.
 - New Activity card on the Progress tab: steps today, your 7-day average with a bar for each day, and your latest resting heart rate from Health Connect.
-- Needs Android 8 or newer.
+- Needs Android 8 or newer. (Build 1.49 failed and 1.50 updated the build tools for Health Connect.)
 
 ## 1.48 · 29 Dec 2026
 
