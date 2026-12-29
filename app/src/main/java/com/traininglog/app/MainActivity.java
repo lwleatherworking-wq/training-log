@@ -76,6 +76,7 @@ public class MainActivity extends Activity {
     private static final int ID_DONE = 2;
 
     private WebView web;
+    private Health health;
     private ValueCallback<Uri[]> fileCallback;
     private String pendingBackup;
     private boolean resumed;
@@ -139,6 +140,7 @@ public class MainActivity extends Activity {
             }
         });
 
+        health = new Health(this, this::js);
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
         web.loadUrl(START_URL);
     }
@@ -381,6 +383,14 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void calendarSyncNow(long calId) { syncCalendar(calId); }
+
+        /* ---- Health Connect (see Health.kt); each answers through a window.__hc… callback ---- */
+        @JavascriptInterface public void hcStatus() { runOnUiThread(() -> health.status()); }
+        @JavascriptInterface public void hcConnect() { runOnUiThread(() -> health.connect()); }
+        @JavascriptInterface public void hcSettings() { runOnUiThread(() -> health.openSettings()); }
+        @JavascriptInterface public void hcWriteWorkouts(String json) { runOnUiThread(() -> health.writeWorkouts(json)); }
+        @JavascriptInterface public void hcWriteWeights(String json) { runOnUiThread(() -> health.writeWeights(json)); }
+        @JavascriptInterface public void hcRead() { runOnUiThread(() -> health.read()); }
 
         /** Deletes events this app created earlier (whole repeating series). Returns how many were removed. */
         @JavascriptInterface
@@ -660,6 +670,7 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_CALINS) { nextCalInsert(); return; }
+        if (requestCode == Health.REQ) { health.status(); return; }
         if (requestCode == REQ_OPEN_FILE) {
             if (fileCallback != null) {
                 fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
