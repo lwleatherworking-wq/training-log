@@ -1,5 +1,7 @@
 /* Graft changelog, newest first. Version 1.N = GitHub build N. */
 window.CHANGELOG = [
+ { v: 48, date: '29 Dec 2026', items: [
+  'Tap the "Last workout" card on the Workout tab to see the whole workout: every set, warm-ups, effort, notes, best set, estimated 1RM, volume and PRs.'] },
  { v: 47, date: '29 Dec 2026', items: [
   'Added this changelog: Settings → What\'s new. After each update, Graft now shows you what changed.'] },
  { v: 46, date: '28 Dec 2026', items: [

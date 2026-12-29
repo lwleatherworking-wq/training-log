@@ -2,6 +2,10 @@
 
 Version 1.N is GitHub build N. The app shows this list under Settings → What's new.
 
+## 1.48 · 29 Dec 2026
+
+- Tap the "Last workout" card on the Workout tab to see the whole workout: every set, warm-ups, effort, notes, best set, estimated 1RM, volume and PRs.
+
 ## 1.47 · 29 Dec 2026
 
 - Added this changelog: Settings → What's new. After each update, Graft now shows you what changed.
