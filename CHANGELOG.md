@@ -2,6 +2,11 @@
 
 Version 1.N is GitHub build N. The app shows this list under Settings → What's new.
 
+## 1.54 · 29 Dec 2026
+
+- Google account backup: Graft keeps a copy of all your data that Android backs up to your Google account automatically. See Settings → Google account backup.
+- Reinstall Graft or set up a new phone with the same Google account, and Graft offers to restore your workouts, routines and bodyweight log.
+
 ## 1.53 · 29 Dec 2026
 
 - More detail to Health Connect: estimated calories for every workout (from its length, any cardio, and your bodyweight), distance for cardio, and the right activity type (running, cycling, rowing and so on) instead of everything being strength training.

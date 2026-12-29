@@ -384,6 +384,50 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void calendarSyncNow(long calId) { syncCalendar(calId); }
 
+        /* ---- Google account backup: a copy in Graft's private files that Android backs up ---- */
+        @JavascriptInterface
+        public boolean saveCloudCopy(String json) {
+            File dir = getFilesDir(), tmp = new File(dir, "graft-backup.tmp"), out = new File(dir, "graft-backup.json");
+            try (OutputStream o = new FileOutputStream(tmp)) {
+                o.write(json.getBytes(StandardCharsets.UTF_8));
+            } catch (Exception e) { return false; }
+            if (!tmp.renameTo(out)) { out.delete(); if (!tmp.renameTo(out)) return false; }
+            try { new android.app.backup.BackupManager(MainActivity.this).dataChanged(); } catch (Exception ignored) { }
+            return true;
+        }
+
+        @JavascriptInterface
+        public String readCloudCopy() {
+            File f = new File(getFilesDir(), "graft-backup.json");
+            if (!f.exists()) return "";
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+                byte[] b = new byte[(int) f.length()];
+                int off = 0, n;
+                while (off < b.length && (n = in.read(b, off, b.length - off)) > 0) off += n;
+                return new String(b, 0, off, StandardCharsets.UTF_8);
+            } catch (Exception e) { return ""; }
+        }
+
+        @JavascriptInterface
+        public long cloudCopyTime() {
+            File f = new File(getFilesDir(), "graft-backup.json");
+            return f.exists() ? f.lastModified() : 0;
+        }
+
+        @JavascriptInterface
+        public void openBackupSettings() {
+            runOnUiThread(() -> {
+                Intent[] tries = {
+                    new Intent().setClassName("com.google.android.gms", "com.google.android.gms.backup.component.BackupSettingsActivity"),
+                    new Intent("android.settings.BACKUP_AND_RESET_SETTINGS"),
+                    new Intent(android.provider.Settings.ACTION_SETTINGS),
+                };
+                for (Intent i : tries) {
+                    try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; } catch (Exception ignored) { }
+                }
+            });
+        }
+
         /* ---- Health Connect (see Health.kt); each answers through a window.__hc… callback ---- */
         @JavascriptInterface public void hcStatus() { runOnUiThread(() -> health.status()); }
         @JavascriptInterface public void hcConnect() { runOnUiThread(() -> health.connect()); }

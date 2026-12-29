@@ -1,5 +1,8 @@
 /* Graft changelog, newest first. Version 1.N = GitHub build N. */
 window.CHANGELOG = [
+ { v: 54, date: '29 Dec 2026', items: [
+  'Google account backup: Graft keeps a copy of all your data that Android backs up to your Google account automatically. See Settings → Google account backup.',
+  'Reinstall Graft or set up a new phone with the same Google account, and Graft offers to restore your workouts, routines and bodyweight log.'] },
  { v: 53, date: '29 Dec 2026', items: [
   'More detail to Health Connect: estimated calories for every workout (from its length, any cardio, and your bodyweight), distance for cardio, and the right activity type (running, cycling, rowing and so on) instead of everything being strength training.',
   'Each set is sent as its own segment with the movement (bench press, squat, curl and so on) and reps, and the full set list is in the workout notes.',

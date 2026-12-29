@@ -368,8 +368,10 @@ let S={meta:clone(DEF),workouts:[],active:null};
 const LS='traininglog.v1';
 let saveT=0,bkDirty=false,bkLast=0;
 const nat=(fn,...args)=>{try{if(window.AndroidBridge&&AndroidBridge[fn])return AndroidBridge[fn](...args)}catch(e){}};
-function load(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j){S.meta={...clone(DEF),...j.meta};S.workouts=Array.isArray(j.workouts)?j.workouts:[];S.active=j.active||null}}catch(e){setSync('Storage is blocked in this browser',1)}}
-function save(now){bkDirty=true;clearTimeout(saveT);const go=()=>{try{localStorage.setItem(LS,JSON.stringify(S));setSync('Saved on this device')}catch(e){setSync('Couldn\'t save — storage full or blocked',1)}};now?go():saveT=setTimeout(go,400)}
+let freshInstall=false;
+function load(){freshInstall=localStorage.getItem(LS)===null;try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j){S.meta={...clone(DEF),...j.meta};S.workouts=Array.isArray(j.workouts)?j.workouts:[];S.active=j.active||null}}catch(e){setSync('Storage is blocked in this browser',1)}}
+let cloudHold=false;
+function save(now){bkDirty=true;clearTimeout(saveT);const go=()=>{try{const j=JSON.stringify(S);localStorage.setItem(LS,j);setSync('Saved on this device');if(!cloudHold)nat('saveCloudCopy',j)}catch(e){setSync('Couldn\'t save — storage full or blocked',1)}};now?go():saveT=setTimeout(go,400)}
 function setSync(t,warn){const s=$('#sync');s.textContent=t;s.style.color=warn?'var(--yel)':''}
 const sortW=()=>S.workouts.sort((a,b)=>b.start-a.start);
 
@@ -765,6 +767,27 @@ function workoutSheet(w){
   ${w.notes?`<div class="lbl" style="margin-top:12px">Notes</div><p style="white-space:pre-wrap;margin:4px 0 0">${esc(w.notes)}</p>`:''}
   <div class="row" style="margin-top:16px;flex-wrap:wrap"><button class="btn sm" data-a="repeat" data-id="${w.id}">Repeat</button><button class="btn sm" data-a="sharew" data-id="${w.id}">Share</button><button class="btn sm" data-a="w2r" data-id="${w.id}">Save as routine</button><button class="btn sm" data-a="editw" data-id="${w.id}">Edit</button></div>`)}
 
+
+/* ---------- Google account backup (Android's own backup) ---------- */
+function cloudCopy(){try{const j=JSON.parse(nat('readCloudCopy')||'null');return j&&Array.isArray(j.workouts)?j:null}catch(e){return null}}
+// Called straight after load(), before anything is saved: on a fresh install with a backup present,
+// hold the backup untouched until the person chooses Restore or Start fresh (even across restarts).
+function checkCloudHold(){if(!window.AndroidBridge||!AndroidBridge.readCloudCopy)return;
+  if(S.meta.cloudPending){cloudHold=true;return}
+  if(!freshInstall)return;const j=cloudCopy();
+  if(j&&(j.workouts.length||(j.meta&&j.meta.routines&&j.meta.routines.length>4))){cloudHold=true;S.meta.cloudPending=true}}
+function offerCloudRestore(){if(!cloudHold)return;
+  const j=cloudCopy();if(!j){cloudHold=false;delete S.meta.cloudPending;return}const at=nat('cloudCopyTime');
+  setTimeout(()=>sheet(`<div class="shead"><h2>Welcome back</h2></div>
+  <p>Graft found a backup from your Google account:</p>
+  <p style="margin:0 0 4px"><b>${j.workouts.length} workout${j.workouts.length===1?'':'s'}</b> · ${(j.meta.routines||[]).length} routine${(j.meta.routines||[]).length===1?'':'s'}${(j.meta.bw||[]).length?` · ${j.meta.bw.length} bodyweight entr${j.meta.bw.length===1?'y':'ies'}`:''}</p>
+  ${at?`<p class="small muted" style="margin:0">Last saved ${dfmt(at,{day:'numeric',month:'long',year:'numeric'})}</p>`:''}
+  <div class="row end" style="margin-top:16px"><button class="btn ghost" data-a="cloudskip">Start fresh</button><button class="btn primary" data-a="cloudrestore">Restore</button></div>`),500)}
+function cloudCard(){if(!window.AndroidBridge||!AndroidBridge.saveCloudCopy)return '';const at=nat('cloudCopyTime');
+  return `<div class="card"><h3>Google account backup</h3>
+  <p class="small muted" style="margin:6px 0 8px">Graft keeps a copy of everything that Android backs up to your Google account, usually once a day while the phone is charging on Wi-Fi. If you reinstall Graft or set up a new phone with the same Google account, Graft offers to restore it.</p>
+  <p class="small" style="margin:0 0 10px">${at?`Copy last updated ${dfmt(at)} at ${new Date(at).toTimeString().slice(0,5)}`:'No copy yet. It\'s made the next time you change anything.'}</p>
+  <button class="btn sm" data-a="cloudsettings">Check phone backup is on</button></div>`}
 /* ---------- Health Connect ---------- */
 const HC={sdk:0,granted:[],data:null,at:0,busy:false,manual:false};
 const hcOK=()=>!!(window.AndroidBridge&&AndroidBridge.hcStatus);
@@ -1039,6 +1062,7 @@ function vPrefs(){
   <label class="lbl">Barbell weight (${U()})<input type="text" inputmode="decimal" id="barw" value="${fmtW(m.bar)}"></label>
   <label class="lbl">Weight increase when you hit every rep<select id="incsel">${(U()==='kg'?[1,1.25,2.5,5]:[2.5,5,10]).map(v=>`<option value="${v}" ${Math.abs(toU(m.inc||2.5)-v)<.3?'selected':''}>${v} ${U()} (double for deadlifts and leg press)</option>`).join('')}</select></label>
   <label class="lbl">Rest timer after each ticked set<select id="restsel">${[0,30,60,90,120,150,180,240,300].map(s=>`<option value="${s}" ${s===m.rest?'selected':''}>${s?fmtDur(s):'Off'}</option>`).join('')}</select></label></div>
+  ${cloudCard()}
   <div class="card stack"><h3>Backup</h3>${window.AndroidBridge&&AndroidBridge.chooseBackupFolder?(nat('hasBackupFolder')?`<p class="small" style="margin:0">Automatic backup is <b>on</b>. A copy of everything is saved to <b>${esc(nat('backupFolderName')||'your folder')}</b> after every workout and when you leave the app.${m.lastBackup?` Last saved ${dfmt(m.lastBackup,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}.`:''}</p><div class="row"><button class="btn sm primary" data-a="bknow">Back up now</button><button class="btn sm" data-a="bkfolder">Change folder</button></div>`
   :`<p class="small muted" style="margin:0">Turn on automatic backup to keep a copy of everything in a folder you choose, for example Documents. It survives the app being uninstalled.</p><div class="row"><button class="btn sm primary" data-a="bkfolder">Choose backup folder</button></div>`):''}
   <p class="small muted" style="margin:0">You can also save a one-off backup file, or restore one, for example when moving to a new phone.</p>
@@ -1179,6 +1203,9 @@ document.addEventListener('click',ev=>{
   case 'plansave':planSave();break;
   case 'plansaveapp':window.__viaApp=1;planSave();break;
   case 'openw':{const w=W(b.dataset.id);if(w)workoutSheet(w);break}
+  case 'cloudrestore':{const j=cloudCopy();cloudHold=false;close();if(!j)break;S={meta:{...clone(DEF),...j.meta},workouts:j.workouts,active:j.active||null};mergeCustoms();sortW();rebuildEx();save(1);render();toast(`Restored ${j.workouts.length} workout${j.workouts.length===1?'':'s'}`);break}
+  case 'cloudskip':confirmBox('Start fresh? The backup from your Google account will be replaced as soon as you save anything.','Start fresh',()=>{cloudHold=false;delete S.meta.cloudPending;save(1)});break;
+  case 'cloudsettings':nat('openBackupSettings');toast('Turn on "Backup by Google One" (or Google backup) if it\'s off');break;
   case 'hcconnect':HC.manual=true;AndroidBridge.hcConnect();break;
   case 'hcsettings':AndroidBridge.hcSettings();break;
   case 'hcsync':hcSyncAll();break;
@@ -1347,10 +1374,10 @@ function mergeCustoms(){const norm=n=>String(n||'').toLowerCase().replace(/[^a-z
   const fix=it=>{if(map[it.ex])it.ex=map[it.ex]};
   for(const w of S.workouts)w.items.forEach(fix);if(S.active)S.active.items.forEach(fix);for(const r of S.meta.routines)r.items.forEach(fix);
   S.meta.custom=S.meta.custom.filter(c=>!map[c.id]);save(1);return Object.keys(map).length}
-load();sortW();const merged=mergeCustoms();rebuildEx();
+load();checkCloudHold();sortW();const merged=mergeCustoms();rebuildEx();
 if(!S.meta.seed55v2){S.meta.routines=S.meta.routines.filter(x=>!/^5×5 Workout [AB]$/.test(x.name));if(!S.meta.routines.some(x=>x.name===FIVE[0][0]))S.meta.routines.unshift(mkR(FIVE[0]));S.meta.seed55v2=true;save(1)}
 if(!S.meta.seedSplitV1){for(const r of SPLITS)if(!S.meta.routines.some(x=>x.name.toLowerCase()===r[0].toLowerCase()))S.meta.routines.push(mkR(r));S.meta.seedSplitV1=true;save(1)}
-whatsNew();
+whatsNew();offerCloudRestore();
 if(hcOK())AndroidBridge.hcStatus();
 if(!S.meta.seedDefV1){for(const r of DEFAULTS)if(!S.meta.routines.some(x=>x.name.toLowerCase()===r[0].toLowerCase()))S.meta.routines.push(mkR(r));S.meta.seedDefV1=true;save(1)}
 readHash();render();
