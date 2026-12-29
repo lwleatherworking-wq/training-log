@@ -1,5 +1,9 @@
 /* Graft changelog, newest first. Version 1.N = GitHub build N. */
 window.CHANGELOG = [
+ { v: 55, date: '29 Dec 2026', items: [
+  'Achievements: 65 badges in bronze, silver, gold and orange for workouts, weekly streaks, tonnes lifted, big-lift milestones (bench, squat, deadlift, overhead press, the 300/400/500 clubs and bodyweight targets), PRs, exercise variety, cardio distance, fireground work and good habits.',
+  'Your past workouts count: each badge is dated to the workout that earned it.',
+  'New badges pop up on the "Workout done" screen. Progress tab shows your latest badges and the two you\'re closest to; tap it to see them all with progress bars.'] },
  { v: 54, date: '29 Dec 2026', items: [
   'Google account backup: Graft keeps a copy of all your data that Android backs up to your Google account automatically. See Settings → Google account backup.',
   'Reinstall Graft or set up a new phone with the same Google account, and Graft offers to restore your workouts, routines and bodyweight log.'] },

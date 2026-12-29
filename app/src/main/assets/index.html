@@ -148,6 +148,17 @@ textarea{min-height:84px;resize:vertical}
 .hcps{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px 10px;align-items:center;margin-top:8px;font-size:14px}.hcps .small{grid-column:1}.hcp{color:var(--mut)}.hcp.on{color:var(--ink);font-weight:600}
 .pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--soft);color:var(--mut)}.pill.on{background:var(--acc);color:#fff}
 .hcbars{display:flex;gap:6px;height:86px;margin-top:12px;align-items:flex-end}.hcb{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}.hcb i{display:block;width:100%;background:var(--soft);border-radius:6px 6px 3px 3px}.hcb.t i{background:var(--acc)}.hcb span{font-size:11px;color:var(--mut)}
+.badge{--s:54px;width:var(--s);height:var(--s);border-radius:50%;display:inline-grid;place-items:center;flex:none;background:var(--soft);color:var(--mut);box-shadow:inset 0 0 0 2px var(--line)}
+.badge svg{width:calc(var(--s)*.52);height:calc(var(--s)*.52);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.badge.on{color:#fff;box-shadow:inset 0 0 0 3px rgb(255 255 255/.35),0 3px 10px rgb(0 0 0/.18)}
+.badge.on.bronze{background:linear-gradient(145deg,#d39a63,#9a5b2a)}.badge.on.silver{background:linear-gradient(145deg,#cfd6de,#8a949f)}
+.badge.on.gold{background:linear-gradient(145deg,#f0c94e,#b98a17)}.badge.on.plat{background:linear-gradient(145deg,#f08a5d,#c2441f)}
+.achstrip{display:flex;gap:8px;margin-top:10px;overflow:hidden}
+.achnext{display:flex;align-items:center;gap:10px;font-size:14px;margin:4px 0}.achnext small{font-size:12px;white-space:nowrap}.achnext span{flex:1}.achnext i,.achi i{display:block;width:90px;height:6px;border-radius:9px;background:var(--line);overflow:hidden}.achnext i b,.achi i b{display:block;height:100%;background:var(--acc)}
+.achg{margin:16px 0 8px}.achgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px 8px}
+.achi{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}.achi b{font-size:13px;line-height:1.2;margin-top:4px}.achi span{font-size:11.5px;color:var(--mut);line-height:1.25}
+.achi em{font-style:normal;font-size:11px;color:var(--mut)}.achi.on em{color:var(--acc);font-weight:600}.achi i{width:70%;margin-top:3px}.achi:not(.on) b{color:var(--mut)}
+.achnew{margin-top:12px;padding:12px;border-radius:14px;background:var(--soft)}.achrow{display:flex;gap:12px;align-items:center;margin:6px 0}.achrow b{display:block}
 .clog .cl{padding:12px 0;border-top:1px solid var(--line)}.clog .cl:first-child{border-top:0;padding-top:2px}
 .clh{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}.clh b{font-family:"Barlow Condensed",sans-serif;font-size:20px}.clh span{font-size:12.5px;color:var(--mut)}
 .clog ul{margin:0;padding-left:18px}.clog li{font-size:14px;line-height:1.45;margin:3px 0}
@@ -330,6 +341,7 @@ img.fth{object-fit:cover;background:#fff}
 <div id="toast" hidden role="status"></div>
 <script src="img-map.js"></script>
 <script src="changelog.js"></script>
+<script src="achievements.js"></script>
 <script src="figures.js"></script>
 
 <script>
@@ -641,7 +653,7 @@ function drawLine(svg){
 /* ---------- progress ---------- */
 function prFeed(){const best={},out=[];for(const w of [...S.workouts].reverse())for(const it of w.items){const k=ex(it.ex).kind,b=Math.max(0,...it.sets.map(s=>score(k,s)));if(best[it.ex]!=null&&b>best[it.ex])out.push({w,ex:it.ex,k,v:b});if(best[it.ex]==null||b>best[it.ex])best[it.ex]=b}return out.reverse()}
 function vProgress(){
-  if(!S.workouts.length)return `<div class="stack"><h2>Progress</h2><div class="empty">Finish your first workout and your totals, weekly volume and personal records show up here.</div>${hcCard()}${bodyCard()}${testsCard()}</div>`;
+  if(!S.workouts.length)return `<div class="stack"><h2>Progress</h2><div class="empty">Finish your first workout and your totals, weekly volume and personal records show up here.</div>${achCard()}${hcCard()}${bodyCard()}${testsCard()}</div>`;
   const now=Date.now(),tw=weekStart(now),weeks=[];
   for(let i=11;i>=0;i--){const d=new Date(tw);d.setDate(d.getDate()-7*i);const s=d.getTime(),e2=new Date(d);e2.setDate(e2.getDate()+7);const ws=S.workouts.filter(w=>w.start>=s&&w.start<e2.getTime());weeks.push({s,n:ws.length,v:toU(ws.reduce((a,w)=>a+vol(w),0))})}
   const mx=Math.max(1,...weeks.map(w=>w.v));
@@ -649,7 +661,7 @@ function vProgress(){
   const m30={};for(const w of S.workouts)if(w.start>now-30*DAY)for(const it of w.items){const m=ex(it.ex).muscle;m30[m]=(m30[m]||0)+it.sets.length}
   const mm=Object.entries(m30).sort((a,b)=>b[1]-a[1]),mmax=Math.max(1,...mm.map(x=>x[1]));
   const totalT=S.workouts.reduce((a,w)=>a+(w.end-w.start),0),prs=prFeed().slice(0,8);
-  return `<div class="stack"><h2>Progress</h2>
+  return `<div class="stack"><h2>Progress</h2>${achCard()}
   <div class="tiles"><div class="tile"><small>Workouts</small><span class="num">${S.workouts.length}</span></div><div class="tile"><small>Week streak</small><span class="num">${streak}</span></div><div class="tile"><small>Total lifted (${U()})</small><span class="num">${big(S.workouts.reduce((a,w)=>a+toU(vol(w)),0))}</span></div><div class="tile"><small>Time training</small><span class="num">${Math.round(totalT/36e5)} h</span></div></div>
   <div class="card"><h3>Weekly volume</h3><p class="small muted" style="margin:2px 0 0">${U()} lifted per week, last 12 weeks (dates are week starts). This week in orange.</p>
   <div class="cols">${weeks.map((w,i)=>`<div><i class="${i===11?'cur':''}" style="height:${w.v/mx*100}%"><em>${w.v?big(w.v):''}</em></i><span>${i%3===2?dfmt(w.s,{day:'numeric',month:'short'}).replace(' ',' '):' '}</span></div>`).join('')}</div>
@@ -788,6 +800,30 @@ function cloudCard(){if(!window.AndroidBridge||!AndroidBridge.saveCloudCopy)retu
   <p class="small muted" style="margin:6px 0 8px">Graft keeps a copy of everything that Android backs up to your Google account, usually once a day while the phone is charging on Wi-Fi. If you reinstall Graft or set up a new phone with the same Google account, Graft offers to restore it.</p>
   <p class="small" style="margin:0 0 10px">${at?`Copy last updated ${dfmt(at)} at ${new Date(at).toTimeString().slice(0,5)}`:'No copy yet. It\'s made the next time you change anything.'}</p>
   <button class="btn sm" data-a="cloudsettings">Check phone backup is on</button></div>`}
+
+/* ---------- achievements (definitions in achievements.js) ---------- */
+function bodyAtReal(t){const L=(S.meta.bw||[]).filter(x=>x.w&&x.t<=t+864e5).sort((a,b)=>b.t-a.t);return L.length?L[0].w:null}
+function achEval(){const starters=new Set([...STARTERS.map(r=>r[0].toLowerCase()),'5×5 compound']);
+  return ACH.evaluate(S,ex,hasVal,bodyAtReal,{ownRoutines:S.meta.routines.filter(r=>!starters.has(r.name.toLowerCase())).length})}
+// Records any newly earned badges (dated to the workout that earned them); returns the new ones.
+function achRun(){if(!window.ACH)return [];const first=!S.meta.ach;const {got}=achEval();S.meta.ach=S.meta.ach||{};const fresh=[];
+  for(const id in got)if(!S.meta.ach[id]){S.meta.ach[id]=got[id];fresh.push(id)}
+  if(first){S.meta.achIntro=fresh.length;return []}return fresh}
+const achById=id=>ACH.list.find(a=>a.id===id);
+function achUnlocked(ids){if(!ids||!ids.length)return '';
+  return `<div class="achnew"><div class="lbl" style="margin-bottom:8px">Achievement${ids.length>1?'s':''} unlocked</div>${ids.map(id=>{const a=achById(id);return a?`<div class="achrow">${ACH.badge(a,1,44)}<div><b>${esc(a.title)}</b><span class="small muted">${esc(a.desc)}</span></div></div>`:''}).join('')}</div>`}
+function achToast(ids){if(ids.length){save(1);toast((ids.length>1?`${ids.length} achievements unlocked: `:'Achievement unlocked: ')+ids.map(id=>achById(id).title).join(', '))}}
+const achFmt=(v,u)=>u==='x'?v.toFixed(2)+'×':u==='t'?(v>=100?Math.round(v):+v.toFixed(1))+' t':u==='km'?(+v.toFixed(1))+' km':u==='kg'?Math.round(v)+' kg':u==='min'?Math.round(v)+' min':Math.floor(v)+(u?' '+u:'');
+function achCard(){if(!window.ACH)return '';const E=S.meta.ach||{},L=ACH.list,done=L.filter(a=>E[a.id]).sort((a,b)=>E[b.id]-E[a.id]);
+  const {ctx}=achEval();const next=L.filter(a=>!E[a.id]).map(a=>{const[c,g]=a.prog(ctx);return {a,c,g,r:Math.min(.99,c/g)}}).sort((x,y)=>y.r-x.r).slice(0,2);
+  return `<div class="card tapw" data-a="achall" role="button" tabindex="0"><div class="row"><h3 style="flex:1">Achievements</h3><span class="small" style="color:var(--acc);font-weight:600">${done.length} of ${L.length} ›</span></div>
+  ${done.length?`<div class="achstrip">${done.slice(0,6).map(a=>ACH.badge(a,1,46)).join('')}</div>`:''}
+  ${next.length?`<div class="small muted" style="margin:10px 0 4px">Next up</div>${next.map(({a,c,g,r})=>`<div class="achnext"><span>${esc(a.title)}</span><small class="muted">${achFmt(c,a.unit)} / ${achFmt(g,a.unit)}</small><i><b style="width:${Math.round(r*100)}%"></b></i></div>`).join('')}`:''}</div>`}
+function achSheet(){const E=S.meta.ach||{},{ctx}=achEval(),L=ACH.list,n=L.filter(a=>E[a.id]).length;
+  sheet(`<div class="shead"><h2>Achievements</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div>
+  <p class="small muted" style="margin:-4px 0 6px">${n} of ${L.length} earned${U()==='lb'?' · lift badges use kilograms':''}</p>
+  ${ACH.groups.map(g=>{const G=L.filter(a=>a.group===g);return `<div class="lbl achg">${g} <span class="muted">${G.filter(a=>E[a.id]).length}/${G.length}</span></div><div class="achgrid">${G.map(a=>{const on=!!E[a.id],[c,goal]=a.prog(ctx);
+    return `<div class="achi${on?' on':''}">${ACH.badge(a,on,50)}<b>${esc(a.title)}</b><span>${esc(a.desc)}</span>${on?`<em>${dfmt(E[a.id],{day:'numeric',month:'short',year:'numeric'})}</em>`:`<i><b style="width:${Math.round(Math.min(1,c/goal)*100)}%"></b></i><em>${achFmt(Math.min(c,goal),a.unit)} / ${achFmt(goal,a.unit)}</em>`}</div>`}).join('')}</div>`}).join('')}`)}
 /* ---------- Health Connect ---------- */
 const HC={sdk:0,granted:[],data:null,at:0,busy:false,manual:false};
 const hcOK=()=>!!(window.AndroidBridge&&AndroidBridge.hcStatus);
@@ -1150,10 +1186,10 @@ function finish(){
   if(!a.items.length){toast('Log at least one set first',1);return}
   a.end=Date.now();let prs=[];
   for(const it of a.items){const k=ex(it.ex).kind,b=bestBefore(it.ex,a.start),m=Math.max(...it.sets.map(s=>score(k,s)));if(b>0&&m>b)prs.push(ex(it.ex).name+': '+fmtScore(k,m))}
-  a.prs=prs.length;S.workouts.push(a);sortW();S.active=null;save(1);hcSendWorkouts([a]);stopRest();focusKg=null;render();
+  a.prs=prs.length;S.workouts.push(a);sortW();S.active=null;const newAch=achRun();save(1);hcSendWorkouts([a]);stopRest();focusKg=null;render();
   sheet(`<div class="shead"><h2>Workout done</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div>
   <div class="tiles"><div class="tile"><small>Time</small><span class="num">${fmtLen(a.end-a.start)}</span></div><div class="tile"><small>Sets</small><span class="num">${nSets(a)}</span></div><div class="tile"><small>Lifted (${U()})</small><span class="num">${big(toU(vol(a)))}</span></div><div class="tile"><small>New PRs</small><span class="num" style="color:var(--red)">${prs.length}</span></div></div>
-  ${prs.length?`<ul>${prs.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}${finR?`<div class="saver"><div class="lbl" style="margin-bottom:6px">${finR.from?`You changed ${esc(finR.from.name)}. Keep this version?`:'Save this as a routine?'}</div>
+  ${prs.length?`<ul>${prs.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}${achUnlocked(newAch)}${finR?`<div class="saver"><div class="lbl" style="margin-bottom:6px">${finR.from?`You changed ${esc(finR.from.name)}. Keep this version?`:'Save this as a routine?'}</div>
    <p class="small muted" style="margin:0 0 8px">${finR.items.map(x=>esc(ex(x.ex).name)).join(' · ')}</p>
    <input type="text" id="frn" value="${esc(finR.from?finR.from.name+' (my version)':finR.name)}" aria-label="Routine name">
    <div class="row" style="margin-top:8px;flex-wrap:wrap">${finR.from?`<button class="btn sm" data-a="updfr">Update ${esc(finR.from.name)}</button>`:''}<span style="flex:1"></span><button class="btn sm primary" data-a="savefr">Save as new routine</button></div></div>`:''}
@@ -1174,7 +1210,7 @@ document.addEventListener('click',ev=>{
   case 'pick':picker('active');break;
   case 'savefr':{if(!finR)break;const n=($('#frn')?.value||'').trim()||finR.name;
     if(S.meta.routines.some(r=>r.name.toLowerCase()===n.toLowerCase())){toast('You already have a routine called '+n+'. Pick another name.',1);break}
-    const r={id:uid(),name:n,items:finR.items,...(finR.from&&finR.from.note?{note:finR.from.note}:{})};S.meta.routines.push(r);finR=null;save(1);$('.saver')?.remove();if(b.dataset.close)close();render();toast(`Saved “${n}” to your routines`);break}
+    const r={id:uid(),name:n,items:finR.items,...(finR.from&&finR.from.note?{note:finR.from.note}:{})};S.meta.routines.push(r);finR=null;save(1);$('.saver')?.remove();setTimeout(()=>achToast(achRun()),300);if(b.dataset.close)close();render();toast(`Saved “${n}” to your routines`);break}
   case 'updfr':{if(!finR||!finR.from)break;const r=S.meta.routines.find(x=>x.id===finR.from.id);if(r){r.items=finR.items;save(1);toast(`Updated ${r.name}`)}finR=null;$('.saver')?.remove();render();break}
   case 'swapex':swapI=+b.dataset.i;picker('swap');break;
   case 'pickex':if(pickMode==='swap'){swapTo(b.dataset.id);break}if(pickMode==='routine'){draft.items.push({ex:b.dataset.id,sets:3});editRoutine()}else{addToActive(b.dataset.id);close();render();setTimeout(()=>[...document.querySelectorAll('.exb')].pop()?.scrollIntoView({block:'center'}),30)}break;
@@ -1203,6 +1239,7 @@ document.addEventListener('click',ev=>{
   case 'plansave':planSave();break;
   case 'plansaveapp':window.__viaApp=1;planSave();break;
   case 'openw':{const w=W(b.dataset.id);if(w)workoutSheet(w);break}
+  case 'achall':achSheet();break;
   case 'cloudrestore':{const j=cloudCopy();cloudHold=false;close();if(!j)break;S={meta:{...clone(DEF),...j.meta},workouts:j.workouts,active:j.active||null};mergeCustoms();sortW();rebuildEx();save(1);render();toast(`Restored ${j.workouts.length} workout${j.workouts.length===1?'':'s'}`);break}
   case 'cloudskip':confirmBox('Start fresh? The backup from your Google account will be replaced as soon as you save anything.','Start fresh',()=>{cloudHold=false;delete S.meta.cloudPending;save(1)});break;
   case 'cloudsettings':nat('openBackupSettings');toast('Turn on "Backup by Google One" (or Google backup) if it\'s off');break;
@@ -1224,7 +1261,7 @@ document.addEventListener('click',ev=>{
   case 'calclear':histDay=null;render();break;
   case 'bwlog':bwSheet();break;
   case 'bwsave':{const g=id=>{const v=parseFloat(($(id).value||'').replace(',','.'));return v>0?v:null};const e={id:uid(),t:parseDay($('#bwd').value)},w=g('#bww');if(w)e.w=fromU(w);for(const[k]of MEAS){const v=g('#bwm_'+k);if(v)e[k]=v}
-    if(Object.keys(e).length<3){toast('Enter at least one number',1);return}(S.meta.bw=S.meta.bw||[]).push(e);save(1);close();render();toast('Logged');if(e.w)hcSendWeights([e]);break}
+    if(Object.keys(e).length<3){toast('Enter at least one number',1);return}(S.meta.bw=S.meta.bw||[]).push(e);save(1);close();render();toast('Logged');if(e.w)hcSendWeights([e]);setTimeout(()=>achToast(achRun()),1600);break}
   case 'bwdel':S.meta.bw=S.meta.bw.filter(x=>x.id!==b.dataset.id);save(1);render();break;
   case 'tlog':testSheet();break;
   case 'ttype':tType=b.dataset.t;document.querySelectorAll('[data-a=ttype]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.t===tType));document.querySelectorAll('[data-tt]').forEach(d=>d.hidden=d.dataset.tt!==tType);break;
@@ -1260,7 +1297,7 @@ document.addEventListener('click',ev=>{
   case 'rr+':draft.name=$('#rname').value;draft.items[i].reps=Math.min(50,(draft.items[i].reps||0)+1);editRoutine();break;
   case 'rrm':draft.name=$('#rname').value;draft.items.splice(i,1);editRoutine();break;
   case 'saver':{draft.name=$('#rname').value.trim();if(!draft.name){toast('Name the routine',1);return}if(!draft.items.length){toast('Add at least one exercise',1);return}
-    const {isNew,...r}=draft,k=S.meta.routines.findIndex(x=>x.id===r.id);k<0?S.meta.routines.push(r):S.meta.routines[k]=r;draft=null;pickMode='active';save(1);close();render();break}
+    const {isNew,...r}=draft,k=S.meta.routines.findIndex(x=>x.id===r.id);k<0?S.meta.routines.push(r):S.meta.routines[k]=r;draft=null;pickMode='active';save(1);close();render();achToast(achRun());break}
   case 'units':S.meta.units=b.dataset.u;save(1);render();break;
   case 'export':{if(window.AndroidBridge){AndroidBridge.saveBackup(JSON.stringify(S,null,1),`graft-backup-${new Date().toLocaleDateString('en-CA')}.json`);break}const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=`graft-backup-${new Date().toLocaleDateString('en-CA')}.json`;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Backup downloaded');break}
   case 'copy':navigator.clipboard.writeText(JSON.stringify(S)).then(()=>toast('Backup copied — paste it somewhere safe'),()=>toast('Copy was blocked here',1));break;
@@ -1378,6 +1415,7 @@ load();checkCloudHold();sortW();const merged=mergeCustoms();rebuildEx();
 if(!S.meta.seed55v2){S.meta.routines=S.meta.routines.filter(x=>!/^5×5 Workout [AB]$/.test(x.name));if(!S.meta.routines.some(x=>x.name===FIVE[0][0]))S.meta.routines.unshift(mkR(FIVE[0]));S.meta.seed55v2=true;save(1)}
 if(!S.meta.seedSplitV1){for(const r of SPLITS)if(!S.meta.routines.some(x=>x.name.toLowerCase()===r[0].toLowerCase()))S.meta.routines.push(mkR(r));S.meta.seedSplitV1=true;save(1)}
 whatsNew();offerCloudRestore();
+if(!cloudHold&&window.ACH){const f=achRun();if(S.meta.achIntro){const k=S.meta.achIntro;delete S.meta.achIntro;save(1);setTimeout(()=>{if($('#ov').hidden)toast(`New: achievements! You've already earned ${k}. See them on the Progress tab.`)},1500)}else if(f.length)achToast(f)}
 if(hcOK())AndroidBridge.hcStatus();
 if(!S.meta.seedDefV1){for(const r of DEFAULTS)if(!S.meta.routines.some(x=>x.name.toLowerCase()===r[0].toLowerCase()))S.meta.routines.push(mkR(r));S.meta.seedDefV1=true;save(1)}
 readHash();render();

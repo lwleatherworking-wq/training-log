@@ -2,6 +2,12 @@
 
 Version 1.N is GitHub build N. The app shows this list under Settings → What's new.
 
+## 1.55 · 29 Dec 2026
+
+- Achievements: 65 badges in bronze, silver, gold and orange for workouts, weekly streaks, tonnes lifted, big-lift milestones (bench, squat, deadlift, overhead press, the 300/400/500 clubs and bodyweight targets), PRs, exercise variety, cardio distance, fireground work and good habits.
+- Your past workouts count: each badge is dated to the workout that earned it.
+- New badges pop up on the "Workout done" screen. Progress tab shows your latest badges and the two you're closest to; tap it to see them all with progress bars.
+
 ## 1.54 · 29 Dec 2026
 
 - Google account backup: Graft keeps a copy of all your data that Android backs up to your Google account automatically. See Settings → Google account backup.
