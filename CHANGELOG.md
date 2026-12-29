@@ -2,6 +2,13 @@
 
 Version 1.N is GitHub build N. The app shows this list under Settings → What's new.
 
+## 1.53 · 29 Dec 2026
+
+- More detail to Health Connect: estimated calories for every workout (from its length, any cardio, and your bodyweight), distance for cardio, and the right activity type (running, cycling, rowing and so on) instead of everything being strength training.
+- Each set is sent as its own segment with the movement (bench press, squat, curl and so on) and reps, and the full set list is in the workout notes.
+- Graft now notes the time you tick each set, so set timings are exact from now on.
+- Tap Settings → Health Connect → Allow more to give the two new permissions, then Send all past data to add the detail to old workouts without duplicating them.
+
 ## 1.52 · 29 Dec 2026
 
 - Fixed Health Connect's Connect button on Android 14 and newer, where it showed a "No Activity found" error.

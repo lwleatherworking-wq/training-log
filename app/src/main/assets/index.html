@@ -769,7 +769,37 @@ function workoutSheet(w){
 const HC={sdk:0,granted:[],data:null,at:0,busy:false,manual:false};
 const hcOK=()=>!!(window.AndroidBridge&&AndroidBridge.hcStatus);
 const hcHas=p=>HC.granted.includes(p);
-const hcWorkoutJSON=ws=>JSON.stringify(ws.filter(w=>w.end>w.start).map(w=>({id:w.id,title:w.name,notes:[w.items.map(i=>`${ex(i.ex).name} ${i.sets.filter(x=>!x.wu).length}×`).join(', '),w.notes||''].filter(Boolean).join('\n\n'),start:w.start,end:w.end,ver:w.ver||w.end})));
+const HC_SCHEMA=2; // bump to re-send old workouts with new detail
+const HC_CARDIO={run:['RUNNING',9.8],sprint:['RUNNING',11],treadmill_run:['RUNNING_TREADMILL',9.8],cycle:['BIKING',7.5],exercise_bike:['BIKING_STATIONARY',7],air_bike:['BIKING_STATIONARY',8.5],
+  row_erg:['ROWING_MACHINE',7],ski_erg:['ROWING_MACHINE',7],walk:['WALKING',3.5],incline_walk:['WALKING',5.5],rucking:['HIKING',6.5],elliptical:['ELLIPTICAL',5],stair:['STAIR_CLIMBING_MACHINE',9],swim:['SWIMMING_POOL',7],skip:['HIIT',11],jumping_jacks:['HIIT',8]};
+function hcSegType(id){const n=(ex(id).name||'').toLowerCase();const t=[
+  [/bench|chest press|floor press|spoto|close-grip.*press|svend/,'BENCH_PRESS'],[/romanian|deadlift|rdl|rack pull|good morning|pull-through/,'DEADLIFT'],
+  [/squat|leg press|hack|goblet|wall sit/,'SQUAT'],[/lunge|split squat|step-up/,'LUNGE'],[/curl(?!.*leg)/,'ARM_CURL'],
+  [/triceps|tricep|pushdown|skull|kickback|dip machine/,'TRICEPS_EXTENSION'],[/lateral raise/,'LATERAL_RAISE'],[/front raise/,'FRONT_RAISE'],
+  [/barbell overhead press|^overhead press|push press|seated barbell|behind the neck/,'BARBELL_SHOULDER_PRESS'],[/shoulder press|arnold|landmine press|ohp|kettlebell press/,'SHOULDER_PRESS'],
+  [/pulldown|pull-down/,'LAT_PULL_DOWN'],[/pull-up|chin-up|muscle-up/,'PULL_UP'],[/dumbbell row|one-arm.*row|renegade|single-arm.*row/,'DUMBBELL_ROW'],
+  [/back extension|superman|hyperextension/,'BACK_EXTENSION'],[/crunch|v-up/,'CRUNCH'],[/sit-up/,'SIT_UP'],[/plank|hollow/,'PLANK'],[/burpee/,'BURPEE'],
+  [/jumping jack/,'JUMPING_JACK'],[/skipping/,'JUMP_ROPE']];
+  for(const[r,k]of t)if(r.test(n))return k;return ex(id).kind==='wr'?'WEIGHTLIFTING':'OTHER'}
+function hcBody(at){const L=(S.meta.bw||[]).filter(x=>x.w&&x.t<=at+864e5).sort((a,b)=>b.t-a.t);return L.length?L[0].w:((S.meta.bw||[]).find(x=>x.w)||{}).w||80}
+function hcWorkout(w){
+  const work=w.items.map(it=>({it,e:ex(it.ex),sets:it.sets.filter(x=>!x.wu&&hasVal(ex(it.ex).kind,x))})).filter(x=>x.sets.length);
+  const cardio=work.filter(x=>HC_CARDIO[x.it.ex]),allCardio=work.length&&cardio.length===work.length;
+  const type=allCardio?(cardio.length===1||cardio.every(x=>HC_CARDIO[x.it.ex][0]===HC_CARDIO[cardio[0].it.ex][0])?HC_CARDIO[cardio[0].it.ex][0]:'HIIT'):'STRENGTH_TRAINING';
+  const hrs=(w.end-w.start)/36e5,kg=hcBody(w.start);
+  // active calories (resting burn left out, so MET-1): cardio minutes at their own MET, the rest of the session as weight training incl. rests (~4.5 MET)
+  let cmin=0,ckcal=0;for(const c of cardio){const met=HC_CARDIO[c.it.ex][1];for(const s of c.sets){const m=s.m||(s.s?s.s/60:0);cmin+=m;ckcal+=(met-1)*kg*m/60}}
+  const kcal=Math.round(ckcal+3.5*kg*Math.max(0,hrs-cmin/60));
+  const km=+cardio.reduce((a,c)=>a+c.sets.reduce((b,s)=>b+(+s.d||0),0),0).toFixed(2);
+  let segs=[];
+  if(!allCardio){const flat=[];for(const x of work)for(const s of x.sets)flat.push({s,t:hcSegType(x.it.ex),k:x.e.kind});
+    const N=flat.length,slot=(w.end-w.start)/Math.max(1,N);let prev=w.start;
+    flat.forEach((f,i)=>{const len=Math.min(slot*.6,Math.max(20e3,Math.min(90e3,(f.s.r||10)*3500)));
+      let e=f.s.at&&f.s.at>w.start&&f.s.at<=w.end?f.s.at:Math.round(w.start+slot*(i+.6));let st=Math.max(prev,e-len);if(e<=st)return;
+      segs.push({s:Math.round(st),e:Math.round(e),type:f.t,reps:f.k==='t'||f.k==='dt'?0:(f.s.r||0)});prev=e});}
+  return {id:w.id,title:w.name,notes:[work.map(x=>`${x.e.name}: ${x.sets.map(s=>fmtSet(x.e.kind,s)).join(', ')}`).join('\n'),w.notes||''].filter(Boolean).join('\n\n'),
+    start:w.start,end:w.end,ver:HC_SCHEMA*1e13+(w.ver||w.end),type,kcal,km,segs}}
+const hcWorkoutJSON=ws=>JSON.stringify(ws.filter(w=>w.end>w.start).map(hcWorkout));
 function hcSendWorkouts(ws){if(hcOK()&&hcHas('WRITE_EXERCISE')&&ws.length)AndroidBridge.hcWriteWorkouts(hcWorkoutJSON(ws))}
 function hcSendWeights(es){const L=es.filter(e=>e.w>0);if(hcOK()&&hcHas('WRITE_WEIGHT')&&L.length)AndroidBridge.hcWriteWeights(JSON.stringify(L.map(e=>({id:e.id,t:e.t,kg:+e.w.toFixed(2)}))))}
 window.__hcStatus=j=>{const o=JSON.parse(j),had=HC.granted.length;HC.sdk=o.sdk;HC.granted=o.granted||[];
@@ -786,9 +816,9 @@ function hcSettingsCard(){if(!hcOK())return '';
   if(HC.sdk===1)body=`<p class="small muted" style="margin:6px 0 0">Health Connect isn't available on this phone.</p>`;
   else if(HC.sdk===2)body=`<p class="small muted" style="margin:6px 0 10px">Health Connect needs installing or updating from the Play Store first.</p><button class="btn sm primary" data-a="hcconnect">Get Health Connect</button>`;
   else if(!HC.granted.length)body=`<p class="small muted" style="margin:6px 0 10px">Send your workouts and bodyweight to Android's health store, and see your steps and resting heart rate on the Progress tab.</p><button class="btn sm primary" data-a="hcconnect">Connect</button>`;
-  else body=`<div class="hcps"><span class="small muted">Sends</span>${tick('WRITE_EXERCISE','Workouts')}${tick('WRITE_WEIGHT','Bodyweight')}<span class="small muted">Reads</span>${tick('READ_STEPS','Steps')}${tick('READ_RESTING_HEART_RATE','Resting heart rate')}</div>
+  else body=`<div class="hcps"><span class="small muted">Sends</span>${tick('WRITE_EXERCISE','Workouts')}${tick('WRITE_WEIGHT','Bodyweight')}${tick('WRITE_ACTIVE_CALORIES_BURNED','Calories')}${tick('WRITE_DISTANCE','Distance')}<span class="small muted">Reads</span>${tick('READ_STEPS','Steps')}${tick('READ_RESTING_HEART_RATE','Resting heart rate')}</div>
    <p class="small muted" style="margin:8px 0 10px">New workouts and weigh-ins are sent automatically.</p>
-   <div class="row" style="flex-wrap:wrap"><button class="btn sm" data-a="hcsync">Send all past data</button><button class="btn sm ghost" data-a="hcsettings">Manage permissions</button>${HC.granted.length<5?`<button class="btn sm ghost" data-a="hcconnect">Allow more</button>`:''}</div>`;
+   <div class="row" style="flex-wrap:wrap"><button class="btn sm" data-a="hcsync">Send all past data</button><button class="btn sm ghost" data-a="hcsettings">Manage permissions</button>${HC.granted.length<7?`<button class="btn sm ghost" data-a="hcconnect">Allow more</button>`:''}</div>`;
   return `<div class="card"><div class="row"><h3 style="flex:1">Health Connect</h3>${HC.granted.length?'<span class="pill on">Connected</span>':''}</div>${body}</div>`}
 function hcCard(){if(!hcOK()||!(hcHas('READ_STEPS')||hcHas('READ_RESTING_HEART_RATE')))return '';
   if(!HC.data||Date.now()-HC.at>300000){if(!HC.reading){HC.reading=true;setTimeout(()=>{HC.reading=false;AndroidBridge.hcRead()},50)}}
@@ -1131,7 +1161,7 @@ document.addEventListener('click',ev=>{
     if(newExReturn==='swap'&&S.active){swapTo(e.id)}else if(newExReturn==='active'&&S.active){addToActive(e.id);close();render()}else if(newExReturn==='routine'&&draft){draft.items.push({ex:e.id,sets:3});editRoutine()}else{close();render()}toast('Exercise created');break}
   case 'delex':confirmBox('Delete this custom exercise? Logged sets stay in your history.','Delete',()=>{S.meta.custom=S.meta.custom.filter(e=>e.id!==b.dataset.id);rebuildEx();save();render()});break;
   case 'exinfo':exInfo(b.dataset.id);break;
-  case 'tick':{const it=a.items[i],s=it.sets[j];s.done=!s.done;if(s.done){const k=ex(it.ex).kind,p=lastSets(it.ex,a.id),n=it.sets.slice(0,j).filter(x=>!x.wu).length,pv=s.wu?{}:(p[n]||p[p.length-1]||{});
+  case 'tick':{const it=a.items[i],s=it.sets[j];s.done=!s.done;if(s.done)s.at=Date.now();if(s.done){const k=ex(it.ex).kind,p=lastSets(it.ex,a.id),n=it.sets.slice(0,j).filter(x=>!x.wu).length,pv=s.wu?{}:(p[n]||p[p.length-1]||{});
       if(s.r==null&&s.tr!=null)s.r=s.tr;
       if(k==='wr'&&s.w==null&&!s.wu){const sg=suggest(it.ex,a.id);if(sg)s.w=sg.w}
       for(const key of {wr:['w','r'],r:['r'],t:['s'],dt:['d','m']}[k])if(s[key]==null&&pv[key]!=null)s[key]=pv[key];

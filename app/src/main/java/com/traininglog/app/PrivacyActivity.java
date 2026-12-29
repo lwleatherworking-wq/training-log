@@ -16,7 +16,8 @@ public class PrivacyActivity extends Activity {
         t.setPadding(pad, pad, pad, pad);
         t.setTextSize(16);
         t.setText("Graft and your health data\n\n"
-                + "Graft writes your finished workouts (name, start and end time, notes) and your bodyweight "
+                + "Graft writes your finished workouts (name, activity type, start and end time, notes, each set "
+                + "with its exercise and reps, estimated calories and any distance) and your bodyweight "
                 + "entries to Health Connect, so other health apps can see them.\n\n"
                 + "Graft reads your daily steps and resting heart rate from Health Connect to show them on "
                 + "the Progress tab, and reads bodyweight so it doesn't send duplicates.\n\n"
