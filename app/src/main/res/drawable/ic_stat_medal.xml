@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon for achievement notifications: a hexagonal medal with a star -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,1.5L21.1,6.75L21.1,17.25L12,22.5L2.9,17.25L2.9,6.75Z M12,6.6L13.6,9.85L17.2,10.35L14.6,12.9L15.2,16.45L12,14.75L8.8,16.45L9.4,12.9L6.8,10.35L10.4,9.85Z" />
+</vector>

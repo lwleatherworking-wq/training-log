@@ -806,7 +806,10 @@ function achEval(){const starters=new Set([...STARTERS.map(r=>r[0].toLowerCase()
 // Records any newly earned badges (dated to the workout that earned them); returns the new ones.
 function achRun(){if(!window.ACH)return [];const first=!S.meta.ach;const {got}=achEval();S.meta.ach=S.meta.ach||{};const fresh=[];
   for(const id in got)if(!S.meta.ach[id]){S.meta.ach[id]=got[id];fresh.push(id)}
-  if(first){S.meta.achIntro=fresh.length;return []}return fresh}
+  if(first){S.meta.achIntro=fresh.length;return []}if(fresh.length)achNotify(fresh);return fresh}
+function achNotify(ids){if(!(window.AndroidBridge&&AndroidBridge.achNotify))return;
+  Promise.all(ids.map(id=>{const a=achById(id);return ACH.png(a,192).then(png=>({id,title:a.title,desc:a.desc,png}))})).then(L=>nat('achNotify',JSON.stringify(L)))}
+window.__openTarget=()=>{if(nat('takeOpenTarget')==='achievements'){location.hash='progress';setTimeout(achSheet,250)}};
 const achById=id=>ACH.list.find(a=>a.id===id);
 function achUnlocked(ids){if(!ids||!ids.length)return '';
   return `<div class="achnew"><div class="lbl" style="margin-bottom:8px">Achievement${ids.length>1?'s':''} unlocked</div>${ids.map(id=>{const a=achById(id);return a?`<div class="achrow">${ACH.badge(a,1,52)}<div><b>${esc(a.title)}</b><span class="small muted">${esc(a.desc)}</span></div></div>`:''}).join('')}</div>`}
@@ -1413,6 +1416,7 @@ load();checkCloudHold();sortW();const merged=mergeCustoms();rebuildEx();
 if(!S.meta.seed55v2){S.meta.routines=S.meta.routines.filter(x=>!/^5×5 Workout [AB]$/.test(x.name));if(!S.meta.routines.some(x=>x.name===FIVE[0][0]))S.meta.routines.unshift(mkR(FIVE[0]));S.meta.seed55v2=true;save(1)}
 if(!S.meta.seedSplitV1){for(const r of SPLITS)if(!S.meta.routines.some(x=>x.name.toLowerCase()===r[0].toLowerCase()))S.meta.routines.push(mkR(r));S.meta.seedSplitV1=true;save(1)}
 whatsNew();offerCloudRestore();
+setTimeout(()=>window.__openTarget(),400);
 if(!cloudHold&&window.ACH){const f=achRun();if(S.meta.achIntro){const k=S.meta.achIntro;delete S.meta.achIntro;save(1);setTimeout(()=>{if($('#ov').hidden)toast(`New: achievements! You've already earned ${k}. See them on the Progress tab.`)},1500)}else if(f.length)achToast(f)}
 if(hcOK())AndroidBridge.hcStatus();
 if(!S.meta.seedDefV1){for(const r of DEFAULTS)if(!S.meta.routines.some(x=>x.name.toLowerCase()===r[0].toLowerCase()))S.meta.routines.push(mkR(r));S.meta.seedDefV1=true;save(1)}

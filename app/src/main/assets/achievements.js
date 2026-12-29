@@ -185,14 +185,18 @@
     if (document.getElementById('achdefs')) return;
     const lin = (id, c) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".55" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>`;
     const d = document.createElement('div');
-    d.innerHTML = `<svg id="achdefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    d.innerHTML = `<svg id="achdefs" width="0" height="0" style="position:absolute" aria-hidden="true">${DEFS()}</svg>`;
+    (document.body || document.documentElement).appendChild(d.firstChild);
+  })();
+  function DEFS() {
+    const lin = (id, c) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".55" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>`;
+    return `<defs>
       ${Object.entries(RIM).map(([k, c]) => lin('rim-' + k, c)).join('')}${lin('rim-lock', ['#5d636d', '#3d424a', '#2a2e34'])}
       <radialGradient id="face" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#2d3139"/><stop offset="1" stop-color="#121418"/></radialGradient>
       <radialGradient id="face-lock" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#2a2d33"/><stop offset="1" stop-color="#1a1c20"/></radialGradient>
       <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
-    </defs></svg>`;
-    (document.body || document.documentElement).appendChild(d.firstChild);
-  })();
+    </defs>`;
+  }
   const hex = r => [-90, -30, 30, 90, 150, 210].map(t => { const a = t * Math.PI / 180; return (32 + r * Math.cos(a)).toFixed(2) + ',' + (31 + r * Math.sin(a)).toFixed(2); }).join(' ');
   const H28 = hex(28), H23 = hex(22.5), H20 = hex(20);
   const PIPS = { bronze: 1, silver: 2, gold: 3, plat: 4 };
@@ -211,5 +215,29 @@
     </svg></span>`;
   };
 
-  window.ACH = { list: A, evaluate, badge, groups: ['Consistency', 'Streaks', 'Volume', 'Big lifts', 'Records', 'Variety', 'Endurance', 'Fire service', 'Habits'] };
+  /* The medal as a PNG data URL (for phone notifications). The banner text is drawn on the canvas
+     so it uses the app's font, which an SVG drawn as an image can't load. */
+  function png(a, px) {
+    px = px || 192;
+    const svg = badge(a, true, px).replace(/^<span[^>]*>/, '').replace(/<\/span>$/, '')
+      .replace('<svg viewBox', `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${Math.round(px * 66 / 64)}" viewBox`)
+      .replace(' aria-hidden="true">', ' aria-hidden="true">' + DEFS())
+      .replace(/<text[\s\S]*?<\/text>/, '');
+    return new Promise(res => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas'); c.width = px; c.height = px;
+        const g = c.getContext('2d'), k = px / 64, lab = label(a), fs = lab.length > 6 ? 7.4 : lab.length > 4 ? 8.6 : 9.6;
+        g.drawImage(img, 0, 0, px, px * 66 / 64 * (64 / 66));
+        g.fillStyle = '#16181d'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+        g.font = `700 ${fs * k}px "Barlow Condensed", Inter, sans-serif`;
+        g.fillText(lab, 32 * k, (50.6 - (9.6 - fs) / 2) * k * (64 / 66));
+        try { res(c.toDataURL('image/png')); } catch (e) { res(''); }
+      };
+      img.onerror = () => res('');
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+  }
+
+  window.ACH = { png, list: A, evaluate, badge, groups: ['Consistency', 'Streaks', 'Volume', 'Big lifts', 'Records', 'Variety', 'Endurance', 'Fire service', 'Habits'] };
 })();

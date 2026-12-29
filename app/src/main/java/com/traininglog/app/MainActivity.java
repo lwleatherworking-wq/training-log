@@ -141,6 +141,7 @@ public class MainActivity extends Activity {
         });
 
         health = new Health(this, this::js);
+        takeIntent(getIntent());
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
         web.loadUrl(START_URL);
     }
@@ -384,6 +385,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void calendarSyncNow(long calId) { syncCalendar(calId); }
 
+        @JavascriptInterface public void achNotify(String json) { runOnUiThread(() -> notifyAchievements(json)); }
+        /** What a tapped notification asked to open ("achievements" or ""), cleared once read. */
+        @JavascriptInterface public String takeOpenTarget() { String t = openTarget; openTarget = null; return t == null ? "" : t; }
+
         /* ---- Google account backup: a copy in Graft's private files that Android backs up ---- */
         @JavascriptInterface
         public boolean saveCloudCopy(String json) {
@@ -559,6 +564,66 @@ public class MainActivity extends Activity {
         done.setVibrationPattern(new long[]{0, 300, 150, 300});
         nm.createNotificationChannel(count);
         nm.createNotificationChannel(done);
+        NotificationChannel ach = new NotificationChannel(CH_ACH, "Achievements", NotificationManager.IMPORTANCE_DEFAULT);
+        ach.setDescription("Tells you when you unlock an achievement");
+        nm.createNotificationChannel(ach);
+    }
+
+    /* ---------------- achievements ---------------- */
+
+    private static final String CH_ACH = "achievements";
+    private String openTarget = null;
+
+    private PendingIntent openAchievementsIntent(int code) {
+        Intent i = new Intent(this, MainActivity.class);
+        i.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        i.putExtra("open", "achievements");
+        return PendingIntent.getActivity(this, 5000 + code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /** One notification per unlocked achievement: [{id, title, desc, png (data URL of the medal)}]. */
+    @SuppressWarnings("deprecation")
+    private void notifyAchievements(String json) {
+        if (!canNotify()) return;
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        try {
+            JSONArray a = new JSONArray(json);
+            for (int k = 0; k < a.length(); k++) {
+                JSONObject o = a.getJSONObject(k);
+                int id = 2000 + (o.optString("id").hashCode() & 0xfff);
+                Notification.Builder b = builder(CH_ACH)
+                        .setSmallIcon(R.drawable.ic_stat_medal)
+                        .setColor(0xFFE0582F)
+                        .setContentTitle("Achievement unlocked: " + o.optString("title"))
+                        .setContentText(o.optString("desc"))
+                        .setAutoCancel(true)
+                        .setGroup("graft-achievements")
+                        .setContentIntent(openAchievementsIntent(k));
+                String png = o.optString("png");
+                if (png.startsWith("data:image/png;base64,")) {
+                    byte[] raw = Base64.decode(png.substring(22), Base64.DEFAULT);
+                    android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length);
+                    if (bm != null) b.setLargeIcon(bm);
+                }
+                if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_DEFAULT);
+                nm.notify(id, b.build());
+            }
+        } catch (Exception ignored) { }
+    }
+
+    private void takeIntent(Intent i) {
+        if (i != null && "achievements".equals(i.getStringExtra("open"))) {
+            openTarget = "achievements";
+            i.removeExtra("open");
+            if (web != null) js("window.__openTarget&&window.__openTarget()");
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        takeIntent(intent);
     }
 
     @SuppressWarnings("deprecation")

@@ -1,5 +1,8 @@
 /* Graft changelog, newest first. Version 1.N = GitHub build N. */
 window.CHANGELOG = [
+ { v: 57, date: '29 Dec 2026', items: [
+  'Phone notifications for achievements: each one you unlock shows as a notification with its medal. Tap it to open your achievements.',
+  'They have their own "Achievements" notification channel, so you can turn them off or change their sound without affecting the rest timer.'] },
  { v: 56, date: '29 Dec 2026', items: [
   'New achievement emblems: hexagonal medals with a bronze, silver, gold or orange rim, a drawing for each achievement (bench, squat, deadlift and press figures, plates, scales, a fire helmet and more) and the milestone on a banner.'] },
  { v: 55, date: '29 Dec 2026', items: [

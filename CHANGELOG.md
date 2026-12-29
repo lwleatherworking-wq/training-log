@@ -2,6 +2,11 @@
 
 Version 1.N is GitHub build N. The app shows this list under Settings → What's new.
 
+## 1.57 · 29 Dec 2026
+
+- Phone notifications for achievements: each one you unlock shows as a notification with its medal. Tap it to open your achievements.
+- They have their own "Achievements" notification channel, so you can turn them off or change their sound without affecting the rest timer.
+
 ## 1.56 · 29 Dec 2026
 
 - New achievement emblems: hexagonal medals with a bronze, silver, gold or orange rim, a drawing for each achievement (bench, squat, deadlift and press figures, plates, scales, a fire helmet and more) and the milestone on a banner.
