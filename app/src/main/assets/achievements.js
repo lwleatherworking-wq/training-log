@@ -131,18 +131,85 @@
     return { got, ctx: c };
   }
 
-  const ICON = {
-    Consistency: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/>',
-    Streaks: '<path d="M12 3c.8 3.2 4.8 4.6 4.8 9.3a4.8 4.8 0 0 1-9.6 0c0-2.4 1.4-3.6 2-5.6 1 .9 1.6 2 1.9 3.3 1.2-1.6 1.5-3.9.9-7z"/>',
-    Volume: '<rect x="4" y="15" width="16" height="4" rx="1"/><rect x="6" y="10" width="12" height="4" rx="1"/><rect x="8" y="5" width="8" height="4" rx="1"/>',
-    'Big lifts': '<path d="M3 12h18"/><rect x="5" y="7" width="3" height="10" rx="1"/><rect x="16" y="7" width="3" height="10" rx="1"/>',
-    Records: '<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>',
-    Variety: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
-    Endurance: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M10 3h4"/>',
-    'Fire service': '<path d="M4 17h16M5.5 17a6.5 6.5 0 0 1 13 0M12 10.5V7M9 8h6M12 17v-3"/>',
-    Habits: '<path d="M5 20h14l-1.5-12h-11z"/><path d="M9 8a3 3 0 0 1 6 0M12 14l2-2.5"/>',
+  /* ---------- emblems: hexagonal medal, tier rim, dark face, specific drawing, value banner ---------- */
+  const G = { // drawings on a 24-unit grid, stroked
+    cal: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4"/>',
+    week: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M7 11v4M10.5 11v4M14 11v4M17.5 11v4"/>',
+    sun: '<circle cx="12" cy="15" r="4"/><path d="M12 6v2M5.5 9l1.5 1.4M18.5 9 17 10.4M3 15h2M19 15h2M3 20h18"/>',
+    moon: '<path d="M16.5 15.5A7 7 0 0 1 9 5a7 7 0 1 0 7.5 10.5z"/><path d="M17 5v3M15.5 6.5h3"/>',
+    flame: '<path d="M12 2.5c.9 3.4 5.3 5 5.3 10.2a5.3 5.3 0 0 1-10.6 0c0-2.7 1.5-4 2.2-6.2 1.1 1 1.8 2.2 2.1 3.6 1.3-1.8 1.7-4.3 1-7.6z"/><path d="M12 20.5a2.3 2.3 0 0 1-2.3-2.3c0-1.6 1.6-2.2 2.3-4 .7 1.8 2.3 2.4 2.3 4a2.3 2.3 0 0 1-2.3 2.3z"/>',
+    stack: '<rect x="3.5" y="15.5" width="17" height="4.5" rx="1.2"/><rect x="5.5" y="10.5" width="13" height="4.5" rx="1.2"/><rect x="8" y="5.5" width="8" height="4.5" rx="1.2"/>',
+    bolt: '<path d="M13 2.5 5.5 13.5h5.5L10 21.5l8.5-11.5H13z"/>',
+    bench: '<path d="M2.5 8h19"/><rect x="4" y="4.5" width="2.6" height="7" rx=".8"/><rect x="17.4" y="4.5" width="2.6" height="7" rx=".8"/><path d="M5 15h14M8 15v5M16 15v5"/>',
+    squat: '<circle cx="12" cy="4.5" r="2"/><path d="M2.5 8.5h19"/><rect x="3" y="5.5" width="2.4" height="6" rx=".8"/><rect x="18.6" y="5.5" width="2.4" height="6" rx=".8"/><path d="M9 8.5l1 4-2.5 4 2 4M15 8.5l-1 4 2.5 4-2 4"/>',
+    deadlift: '<path d="M2.5 18.5h19"/><circle cx="5.2" cy="18.5" r="3.2"/><circle cx="18.8" cy="18.5" r="3.2"/><circle cx="12" cy="4" r="2"/><path d="M12 6v6l-2.5 6.5M12 12l2.5 6.5M9 9.5l3 1 3-1"/>',
+    press: '<path d="M2.5 3.5h19"/><rect x="3" y="1.2" width="2.4" height="4.6" rx=".8"/><rect x="18.6" y="1.2" width="2.4" height="4.6" rx=".8"/><path d="M8 3.5l2.5 6M16 3.5l-2.5 6"/><circle cx="12" cy="11" r="1.9"/><path d="M12 13v4.5l-2.5 4M12 17.5l2.5 4"/>',
+    plates: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6"/>',
+    scale: '<path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8 2.5 14h5zM19 8l-2.5 6h5z"/><circle cx="12" cy="4" r="1.3"/>',
+    star: '<path d="M12 2.8l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L3 9.4l6.2-.9z"/>',
+    trophy: '<path d="M7 3.5h10v5a5 5 0 0 1-10 0z"/><path d="M7 5.5H4a3 3 0 0 0 3 4.5M17 5.5h3a3 3 0 0 1-3 4.5M12 13.5v3.5M8 21h8M9 17h6v4H9z"/>',
+    grid: '<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.6"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.6"/><path d="M16.75 13v7.5M13 16.75h7.5"/>',
+    body: '<circle cx="12" cy="4" r="2"/><path d="M12 6.5v7M7 8.5l5 1.5 5-1.5M9.5 21l2.5-7.5 2.5 7.5"/><path d="M3 9.5h2M19 9.5h2M5 7v5M19 7v5"/>',
+    watch: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9v4.5l3 2M9.5 2.5h5M12 2.5V6M18.5 6.5l1.5-1.5"/>',
+    road: '<path d="M8 21 10.5 3M16 21 13.5 3M12 18v2M12 13v2M12 8v2M12 3.5v1.5"/>',
+    helmet: '<path d="M3 17.5h18M4.5 17.5c0-5 3.4-9.5 7.5-9.5s7.5 4.5 7.5 9.5"/><path d="M12 8V4.5M9.5 5h5M8 17.5V13M16 17.5V13M2 20.5h20"/>',
+    hose: '<path d="M4 19c3 0 3-4 6-4s3 4 6 4 3-4 4-4"/><path d="M17 4.5h4v4M21 4.5l-6 6"/><circle cx="7" cy="9" r="3.2"/><path d="M7 7.6V9h1.4"/>',
+    weigh: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8.5 10a4.5 4.5 0 0 1 7 0M12 10.5l1.5-2"/>',
+    plan: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5V2M15 3.5V2M8.5 9h7M8.5 13h7M8.5 17h4"/>',
   };
-  const badge = (a, on, size) => `<span class="badge ${a.tier}${on ? ' on' : ''}" style="--s:${size || 54}px"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[a.group] || ICON.Records}</svg></span>`;
+  const PICK = { first: 'bolt', early: 'sun', late: 'moon', wk3: 'week', wk5: 'week', s5: 'bolt', s10: 'bolt', s20: 'bolt',
+    t300: 'plates', t400: 'plates', t500: 'plates', rb1: 'scale', rq15: 'scale', rd2: 'scale', pr100: 'trophy', pr50: 'trophy',
+    allm: 'body', fire: 'helmet', fire10: 'hose', bw10: 'weigh', own: 'plan' };
+  const GROUP = { Consistency: 'cal', Streaks: 'flame', Volume: 'stack', Records: 'star', Variety: 'grid', Endurance: 'road', 'Fire service': 'helmet', Habits: 'weigh' };
+  const glyph = a => {
+    if (PICK[a.id]) return PICK[a.id];
+    if (a.id === 'long') return 'watch';
+    if (a.group === 'Big lifts') return { b: 'bench', q: 'squat', d: 'deadlift', o: 'press' }[a.id[0]] || 'plates';
+    return GROUP[a.group] || 'star';
+  };
+  const LABEL = { first: '1ST', early: 'AM', late: 'PM', wk3: '3 / WK', wk5: '5 / WK', rb1: '1× BW', rq15: '1.5× BW', rd2: '2× BW',
+    pr1: 'PR', allm: 'ALL 6', long: "90'", fire: 'FIRE', fire10: '10', bw10: '10', own: 'NEW', st52: '1 YR' };
+  const label = a => {
+    if (LABEL[a.id]) return LABEL[a.id];
+    const num = (a.id.match(/\d+/) || [''])[0];
+    if (a.unit === 't') return num + ' T';
+    if (a.unit === 'kg') return num + ' KG';
+    if (a.unit === 'km') return num + ' KM';
+    if (a.unit === 'weeks') return num + ' WK';
+    return num;
+  };
+  const RIM = { bronze: ['#f0b47c', '#b8743d', '#7a451c'], silver: ['#f1f4f7', '#b9c1ca', '#77808b'], gold: ['#ffe28a', '#e0ab2a', '#9a6a0c'], plat: ['#ffab84', '#e0582f', '#9c3115'] };
+  const INK = { bronze: '#f0b47c', silver: '#e6ebf0', gold: '#ffd766', plat: '#ff9a6e' };
+  // gradients defined once for the whole page
+  (function defs() {
+    if (document.getElementById('achdefs')) return;
+    const lin = (id, c) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".55" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>`;
+    const d = document.createElement('div');
+    d.innerHTML = `<svg id="achdefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      ${Object.entries(RIM).map(([k, c]) => lin('rim-' + k, c)).join('')}${lin('rim-lock', ['#5d636d', '#3d424a', '#2a2e34'])}
+      <radialGradient id="face" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#2d3139"/><stop offset="1" stop-color="#121418"/></radialGradient>
+      <radialGradient id="face-lock" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#2a2d33"/><stop offset="1" stop-color="#1a1c20"/></radialGradient>
+      <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    </defs></svg>`;
+    (document.body || document.documentElement).appendChild(d.firstChild);
+  })();
+  const hex = r => [-90, -30, 30, 90, 150, 210].map(t => { const a = t * Math.PI / 180; return (32 + r * Math.cos(a)).toFixed(2) + ',' + (31 + r * Math.sin(a)).toFixed(2); }).join(' ');
+  const H28 = hex(28), H23 = hex(22.5), H20 = hex(20);
+  const PIPS = { bronze: 1, silver: 2, gold: 3, plat: 4 };
+  const badge = (a, on, size) => {
+    const t = on ? a.tier : 'lock', ink = on ? INK[a.tier] : '#6c727c', lab = label(a), pips = PIPS[a.tier];
+    const fs = lab.length > 6 ? 7.4 : lab.length > 4 ? 8.6 : 9.6;
+    return `<span class="emb${on ? ' on' : ''} ${a.tier}" style="--s:${size || 54}px" title="${a.title}"><svg viewBox="0 0 64 66" aria-hidden="true">
+      <polygon points="${H28}" fill="url(#rim-${t})" stroke="${on ? RIM[a.tier][2] : '#25282d'}" stroke-width="1" stroke-linejoin="round"/>
+      <polygon points="${H23}" fill="url(#face${on ? '' : '-lock'})" stroke="#0b0c0f" stroke-width="1" stroke-linejoin="round"/>
+      <polygon points="${H20}" fill="none" stroke="${ink}" stroke-opacity=".28" stroke-width=".8" stroke-linejoin="round"/>
+      <g transform="translate(22.4 14.6) scale(.8)" fill="none" stroke="${ink}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${G[glyph(a)]}</g>
+      <g fill="${ink}" opacity="${on ? 1 : .6}">${Array.from({ length: pips }, (_, i) => `<circle cx="${32 + (i - (pips - 1) / 2) * 4}" cy="11" r="1.1"/>`).join('')}</g>
+      <path d="M9 42.5h46l-3 5.2 3 5.3H9l3-5.3z" fill="url(#rim-${t})" stroke="${on ? RIM[a.tier][2] : '#25282d'}" stroke-width=".8" stroke-linejoin="round"/>
+      <text x="32" y="${50.6 - (9.6 - fs) / 2}" text-anchor="middle" font-family="Barlow Condensed,Inter,sans-serif" font-weight="700" font-size="${fs}" letter-spacing=".4" fill="${on ? '#16181d' : '#9aa0a8'}">${lab}</text>
+      <polygon points="${H28}" fill="url(#shine)" pointer-events="none"/>
+    </svg></span>`;
+  };
 
   window.ACH = { list: A, evaluate, badge, groups: ['Consistency', 'Streaks', 'Volume', 'Big lifts', 'Records', 'Variety', 'Endurance', 'Fire service', 'Habits'] };
 })();

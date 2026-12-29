@@ -1,5 +1,7 @@
 /* Graft changelog, newest first. Version 1.N = GitHub build N. */
 window.CHANGELOG = [
+ { v: 56, date: '29 Dec 2026', items: [
+  'New achievement emblems: hexagonal medals with a bronze, silver, gold or orange rim, a drawing for each achievement (bench, squat, deadlift and press figures, plates, scales, a fire helmet and more) and the milestone on a banner.'] },
  { v: 55, date: '29 Dec 2026', items: [
   'Achievements: 65 badges in bronze, silver, gold and orange for workouts, weekly streaks, tonnes lifted, big-lift milestones (bench, squat, deadlift, overhead press, the 300/400/500 clubs and bodyweight targets), PRs, exercise variety, cardio distance, fireground work and good habits.',
   'Your past workouts count: each badge is dated to the workout that earned it.',
