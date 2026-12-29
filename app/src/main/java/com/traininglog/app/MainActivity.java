@@ -495,6 +495,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
+        if (code == Health.REQ) { health.status(); return; }
         if (code != REQ_CAL) return;
         if (hasCal()) sendCalendars();
         else js("window.__calReady&&window.__calReady(false,'[]')");

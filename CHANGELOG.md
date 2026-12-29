@@ -2,6 +2,10 @@
 
 Version 1.N is GitHub build N. The app shows this list under Settings → What's new.
 
+## 1.52 · 29 Dec 2026
+
+- Fixed Health Connect's Connect button on Android 14 and newer, where it showed a "No Activity found" error.
+
 ## 1.51 · 29 Dec 2026
 
 - Health Connect: Settings → Health Connect → Connect. Finished workouts and bodyweight are sent to Android's health store automatically, and there's a button to send all your past data.

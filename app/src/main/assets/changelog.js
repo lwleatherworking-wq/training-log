@@ -1,5 +1,7 @@
 /* Graft changelog, newest first. Version 1.N = GitHub build N. */
 window.CHANGELOG = [
+ { v: 52, date: '29 Dec 2026', items: [
+  'Fixed Health Connect\'s Connect button on Android 14 and newer, where it showed a "No Activity found" error.'] },
  { v: 51, date: '29 Dec 2026', items: [
   'Health Connect: Settings → Health Connect → Connect. Finished workouts and bodyweight are sent to Android\'s health store automatically, and there\'s a button to send all your past data.',
   'New Activity card on the Progress tab: steps today, your 7-day average with a bar for each day, and your latest resting heart rate from Health Connect.',

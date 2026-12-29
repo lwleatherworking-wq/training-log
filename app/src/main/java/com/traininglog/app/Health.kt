@@ -3,6 +3,7 @@ package com.traininglog.app
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.health.connect.client.permission.HealthPermission
@@ -75,8 +76,14 @@ class Health(private val act: Activity, private val js: JsSink) {
         val s = sdk()
         if (s == HealthConnectClient.SDK_AVAILABLE) {
             try {
-                val intent = PermissionController.createRequestPermissionResultContract().createIntent(act, PERMS)
-                act.startActivityForResult(intent, REQ)
+                if (Build.VERSION.SDK_INT >= 34) {
+                    // Android 14+: Health Connect is built in and its permissions are normal runtime permissions.
+                    act.requestPermissions(PERMS.toTypedArray(), REQ)
+                } else {
+                    // Android 13 and older: the Health Connect app shows its own permission screen.
+                    val intent = PermissionController.createRequestPermissionResultContract(PROVIDER).createIntent(act, PERMS)
+                    act.startActivityForResult(intent, REQ)
+                }
             } catch (e: Exception) {
                 call("__hcError", "Couldn't open Health Connect: " + e.message)
             }
