@@ -140,6 +140,9 @@ textarea{min-height:84px;resize:vertical}
 .kb nav{display:none!important}
 .kb #rest{bottom:auto!important;top:calc(10px + env(safe-area-inset-top))!important}
 .kb main{padding-bottom:45vh!important}
+.clog .cl{padding:12px 0;border-top:1px solid var(--line)}.clog .cl:first-child{border-top:0;padding-top:2px}
+.clh{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}.clh b{font-family:"Barlow Condensed",sans-serif;font-size:20px}.clh span{font-size:12.5px;color:var(--mut)}
+.clog ul{margin:0;padding-left:18px}.clog li{font-size:14px;line-height:1.45;margin:3px 0}
 .saver{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
 .saver input{background:var(--card);border-color:var(--line)}
 .errbox{white-space:pre-wrap;font-size:12.5px;background:var(--soft);border-radius:10px;padding:10px;margin:6px 0 0;max-height:220px;overflow:auto}
@@ -318,6 +321,7 @@ img.fth{object-fit:cover;background:#fff}
 <div id="ov" class="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="toast" hidden role="status"></div>
 <script src="img-map.js"></script>
+<script src="changelog.js"></script>
 <script src="figures.js"></script>
 
 <script>
@@ -735,6 +739,17 @@ function shareWorkout(w){
 
 
 
+
+/* ---------- changelog ---------- */
+function changelogSheet(onlyNew){
+  const L=window.CHANGELOG||[];if(!L.length)return;
+  const list=onlyNew?L.filter(c=>c.v>onlyNew):L;if(!list.length)return;
+  sheet(`<div class="shead"><h2>${onlyNew?'What\'s new in Graft':'Changelog'}</h2><button class="ib" data-a="close" aria-label="Close">✕</button></div>
+  <div class="clog">${list.map(c=>`<div class="cl"><div class="clh"><b>1.${c.v}</b><span>${esc(c.date)}</span></div><ul>${c.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}</div>
+  ${onlyNew?`<div class="row end" style="margin-top:12px"><button class="btn ghost" data-a="changelog">Full changelog</button><button class="btn primary" data-a="close">Got it</button></div>`:''}`)}
+function whatsNew(){const vc=window.AndroidBridge&&AndroidBridge.getVersionCode?+AndroidBridge.getVersionCode():0;if(!vc)return;
+  const seen=S.meta.seenVer||vc-1;S.meta.seenVer=vc;save(1);
+  if(seen&&vc>seen)setTimeout(()=>{if($('#ov').hidden)changelogSheet(seen)},700)}
 /* ---------- swipe left/right to change tab (page follows the finger) ---------- */
 (()=>{let st=null;const V=()=>$('#view');
   const sideScroll=el=>{for(let n=el;n&&n!==document.body;n=n.parentElement){if(n.scrollWidth>n.clientWidth+4){const o=getComputedStyle(n).overflowX;if(o==='auto'||o==='scroll')return true}}return false};
@@ -941,6 +956,7 @@ function vPrefs(){
   <div class="row"><button class="btn" data-a="export">Download backup</button><button class="btn" data-a="copy">Copy backup text</button><label class="btn" style="display:inline-flex;align-items:center">Restore from file<input type="file" id="impf" accept=".json,application/json" hidden></label></div></div>
   <div class="card stack"><h3>Danger zone</h3><button class="btn ghost" data-a="wipe" style="color:var(--red)">Delete all data</button></div>
   ${window.AndroidBridge&&AndroidBridge.getVersionCode?`<div class="card row"><span style="flex:1">App version 1.${AndroidBridge.getVersionCode()}</span><button class="btn sm" data-a="checkupd">Check for updates</button></div>`:''}
+  <div class="card row"><span style="flex:1"><b>What's new</b><br><span class="small muted">Every change since the first version</span></span><button class="btn sm" data-a="changelog">Open</button></div>
   <div class="card"><h3>About</h3><p class="small" style="margin:6px 0 0">Exercise illustrations: Exercise data by <a href="https://repdb.co" rel="nofollow" style="color:var(--ink)">RepDB (repdb.co)</a></p></div>
   <p class="small muted">${S.workouts.length} workouts · ${S.meta.custom.length} custom exercises · ${S.meta.routines.length} routines</p></div>`;
 }
@@ -1072,6 +1088,7 @@ document.addEventListener('click',ev=>{
   case 'plan':planSheet();break;
   case 'plansave':planSave();break;
   case 'plansaveapp':window.__viaApp=1;planSave();break;
+  case 'changelog':changelogSheet(0);break;
   case 'calcheck':calCheck();break;
   case 'calsync':nat('calendarSyncNow',S.meta.planCal||0);toast('Syncing your calendar with Google…');setTimeout(()=>{if($('.errbox'))calCheck()},8000);break;
   case 'planclear':confirmBox('Remove these workouts from your calendar?','Remove',planClear);break;
@@ -1239,6 +1256,7 @@ function mergeCustoms(){const norm=n=>String(n||'').toLowerCase().replace(/[^a-z
 load();sortW();const merged=mergeCustoms();rebuildEx();
 if(!S.meta.seed55v2){S.meta.routines=S.meta.routines.filter(x=>!/^5×5 Workout [AB]$/.test(x.name));if(!S.meta.routines.some(x=>x.name===FIVE[0][0]))S.meta.routines.unshift(mkR(FIVE[0]));S.meta.seed55v2=true;save(1)}
 if(!S.meta.seedSplitV1){for(const r of SPLITS)if(!S.meta.routines.some(x=>x.name.toLowerCase()===r[0].toLowerCase()))S.meta.routines.push(mkR(r));S.meta.seedSplitV1=true;save(1)}
+whatsNew();
 if(!S.meta.seedDefV1){for(const r of DEFAULTS)if(!S.meta.routines.some(x=>x.name.toLowerCase()===r[0].toLowerCase()))S.meta.routines.push(mkR(r));S.meta.seedDefV1=true;save(1)}
 readHash();render();
 checkUpdate(false);

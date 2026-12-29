@@ -66,3 +66,5 @@ Done: *Graft* is now on your home screen like any other app.
 
 Exercise illustrations: Exercise data by [RepDB](https://repdb.co) (free tier, used in-app with attribution).
 The illustrations are downloaded during the build and bundled in the app only; they are not stored in this repository.
+
+See [CHANGELOG.md](CHANGELOG.md) for every change since the first version.
